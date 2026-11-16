@@ -1,0 +1,108 @@
+# 管理端设计与接口接入计划
+
+## 本阶段
+
+无框架 HTML / CSS / ES Modules，统一事件委托；`model.js` 提供可测试的业务校验，`app.js` 实现视图和浏览器持久化。所有状态由本地合成数据驱动，不具备后端安全边界。
+
+电脑采用固定侧边栏、两列图表和表格；760px 以下采用抽屉导航、订单卡片与全屏详情；430px 以下采用单列代取人卡片与设置表单。图表使用响应式 SVG。
+
+## 后续接口契约（未实现）
+
+| 方法与路径 | 用途 |
+| --- | --- |
+| POST /api/auth/mock-login | 模拟登录，由后端授予账号权限 |
+| GET /api/admin/stats | 当前业务统计 |
+| GET /api/orders?status=&q=&page= | 角色及数据归属过滤后的订单 |
+| GET /api/orders/{id} | 订单详情及进度 |
+| POST /api/orders/{id}/cancel | 验证取件前取消，事务更新路线 |
+| GET /api/admin/courier-applications | 待审核申请 |
+| POST /api/admin/courier-applications/{id}/review | 审核与原因记录 |
+| GET /api/admin/couriers | 运力和在线状态 |
+| GET /api/couriers/{id}/route | 路线、分段距离、耗时、WGS84 坐标 |
+| GET /api/graph | 实际路网 GeoJSON |
+| GET /api/pois | 实际配置 POI 与数据来源 |
+| GET /api/admin/simulation-results | 真实仿真结果及实验参数 |
+| GET/PATCH /api/admin/settings | 版本化系统配置 |
+
+所有权限、状态机、取消退款、任务释放和持单上限都必须在后端重新校验，不能依赖前端检查。
+
+## 用例图
+
+```mermaid
+flowchart LR
+  Admin[系统管理员] --> Overview((查看运营总览))
+  Admin --> Orders((查询与处理订单))
+  Admin --> Review((审核代取人))
+  Admin --> Users((管理用户))
+  Admin --> Routes((查看配送路线))
+  Admin --> Sim((比较仿真结果))
+  Admin --> Settings((配置系统规则))
+```
+
+## 类图
+
+```mermaid
+classDiagram
+  class User {
+    +string id
+    +string name
+    +bool disabled
+  }
+  class Courier {
+    +string certification
+    +bool online
+    +int load
+  }
+  class Order {
+    +string id
+    +string status
+    +string pickup
+    +string delivery
+    +float price
+  }
+  class Settings {
+    +int capacity
+    +float speed
+    +float basePrice
+    +float stepPrice
+  }
+  User "1" --> "*" Order : 发布
+  Courier "0..1" --> "*" Order : 配送
+  Settings --> Courier : 持单约束
+```
+
+## 订单状态图
+
+```mermaid
+stateDiagram-v2
+  [*] --> 待分配
+  待分配 --> 已接单
+  待分配 --> 已取消
+  已接单 --> 已取消
+  已接单 --> 已取件
+  已取件 --> 配送中
+  配送中 --> 已送达
+  已送达 --> 已确认完成
+  已取消 --> [*]
+  已确认完成 --> [*]
+```
+
+## 后续派单时序（尚未接入）
+
+```mermaid
+sequenceDiagram
+  participant U as 用户
+  participant A as FastAPI
+  participant D as 数据库
+  participant P as 动态规划器
+  participant C as 代取人
+  U->>A: 发布并模拟支付
+  A->>D: 创建待分配订单
+  A->>P: 新订单事件
+  P->>P: 枚举合法取送插入位置
+  P->>P: 比较增量距离并局部优化
+  P-->>A: 分配结果与新路线 / 排队
+  A->>D: 事务保存订单和路线
+  C->>A: 查询任务路线
+  A-->>C: 停靠点、距离、ETA、坐标
+```
