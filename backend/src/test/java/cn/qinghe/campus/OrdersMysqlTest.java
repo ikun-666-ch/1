@@ -212,4 +212,27 @@ class OrdersMysqlTest {
         var stats=call("GET","/api/admin/stats",admin,null).body;assertEquals("Asia/Shanghai",stats.get("business_timezone"));var days=(List<Map<String,Object>>)stats.get("daily_orders");assertEquals(7,days.size());assertEquals(1,((Number)days.getLast().get("count")).intValue());
     }
 
+    @Test void riderDashboardRequiresVerificationAndDoesNotInventGps(){
+        var user=login("customer-login-0001");assertEquals(403,call("GET","/api/couriers/me/dashboard",user,null).status);
+        var rider=courier("rider-login-0001","00000000000001");var result=call("GET","/api/couriers/me/dashboard",rider,null);assertEquals(200,result.status);var profile=(Map<?,?>)result.body.get("profile");
+        assertEquals(false,profile.get("online"));assertNull(profile.get("longitude"));assertNull(result.body.get("route"));assertEquals(-1,((Number)profile.get("location_sequence")).intValue());assertEquals(0,db.queryForObject("SELECT COUNT(*) FROM courier_profiles",Integer.class));
+    }
+    @Test void mobileSnapshotContainsOnlyOwnTasksAndCurrentRoute(){
+        var rider=courier("rider-login-0001","00000000000001");gps(rider,"P1",8);online(rider,true);var customer=login("customer-login-0001");String id=paid(customer);
+        var snapshot=call("GET","/api/couriers/me/dashboard",rider,null).body;var tasks=(List<Map<String,Object>>)snapshot.get("tasks");assertEquals(id,tasks.getFirst().get("id"));assertEquals("SECRET-123",tasks.getFirst().get("pickup_code"));assertEquals(8,((Number)((Map<?,?>)snapshot.get("profile")).get("location_sequence")).intValue());
+        var stops=(List<Map<String,Object>>)((Map<?,?>)snapshot.get("route")).get("stops");assertEquals(id,stops.getFirst().get("order_id"));assertEquals(200,action(rider,id,"pickup").status);
+        assertEquals(1,((Number)call("GET","/api/couriers/me/dashboard",rider,null).body.get("carried_count")).intValue());
+        var other=courier("rider-login-0002","00000000000002");assertTrue(((List<?>)call("GET","/api/couriers/me/dashboard",other,null).body.get("tasks")).isEmpty());
+    }
+    @Test void riderHistoryWaitsForCustomerConfirmationAndTracksReviews(){
+        var rider=courier("rider-login-0001","00000000000001");gps(rider,"P1",1);online(rider,true);var customer=login("customer-login-0001");String id=paid(customer);
+        assertEquals(200,action(rider,id,"pickup").status);assertEquals(200,action(rider,id,"start-delivery").status);gps(rider,"D1",2);assertEquals(200,action(rider,id,"deliver").status);
+        var pending=call("GET","/api/couriers/me/history?status=delivered",rider,null);assertEquals(1,((Number)pending.body.get("total")).intValue());assertFalse(pending.body.toString().contains("SECRET-123"));
+        assertEquals(409,call("POST","/api/orders/"+id+"/reviews",rider,Map.of("score",5)).status);assertEquals(200,action(customer,id,"confirm").status);
+        assertEquals(201,call("POST","/api/orders/"+id+"/reviews",rider,Map.of("score",5)).status);
+        var history=(List<Map<String,Object>>)call("GET","/api/couriers/me/history?status=completed",rider,null).body.get("items");assertEquals(1,history.size());assertEquals(true,history.getFirst().get("reviewed"));
+        var other=courier("rider-login-0002","00000000000002");assertEquals(0,((Number)call("GET","/api/couriers/me/history",other,null).body.get("total")).intValue());
+        assertEquals(422,call("GET","/api/couriers/me/history?limit=0",rider,null).status);assertEquals(422,call("GET","/api/couriers/me/history?status=picked",rider,null).status);
+    }
+
 }

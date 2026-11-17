@@ -285,4 +285,37 @@ public class DispatchService {
         db.update("INSERT INTO account_audits(id,user_id,actor_id,disabled,reason,occurred_at) VALUES(?,?,?,?,?,?)",id(),id,actor.id(),disabled,reason,now());return user(id);
     }
 
+    /** One repeatable-read snapshot for the mobile rider; no profile is created by a read. */
+    @Transactional(readOnly=true) public Map<String,Object> riderDashboard(Principal actor){
+        verified(actor.id());var profiles=db.queryForList("SELECT * FROM courier_profiles WHERE user_id=?",actor.id());
+        var profile=new LinkedHashMap<String,Object>();
+        profile.put("user_id",actor.id());profile.put("online",false);profile.put("location_sequence",-1L);
+        profile.put("longitude",null);profile.put("latitude",null);profile.put("location_at",null);profile.put("route_version",0L);
+        if(!profiles.isEmpty())profile.putAll(profiles.getFirst());
+        var tasks=db.queryForList("""
+            SELECT id,pickup_poi_id,delivery_poi_id,pickup_name,delivery_name,pickup_longitude,pickup_latitude,
+            delivery_longitude,delivery_latitude,status,pickup_code,note,amount,created_at,version
+            FROM delivery_orders WHERE courier_id=? AND status IN ('accepted','picked','delivering') ORDER BY created_at,id
+            """,actor.id());
+        Object route=null;if(profile.get("current_node")!=null){var snapshot=hydrate();route=snapshot.planner.planRoute(actor.id());}
+        var result=new LinkedHashMap<String,Object>();result.put("profile",profile);result.put("tasks",tasks);result.put("route",route);
+        result.put("carried_count",tasks.stream().filter(t->Set.of("picked","delivering").contains(t.get("status"))).count());
+        result.put("location_stale",!fresh(profile));result.put("dispatch_revision",db.queryForObject("SELECT revision FROM dispatch_state WHERE id=1",Long.class));
+        result.put("capacity",settings().get("capacity"));result.put("example",data.example);result.put("coordinate_system","WGS84");return result;
+    }
+    @Transactional(readOnly=true) public Map<String,Object> riderHistory(Principal actor,int limit,int offset,String status){
+        verified(actor.id());if(!Set.of("all","delivered","completed").contains(status))throw new ApiException(422,"历史仅支持待确认或已完成订单");
+        String where=" WHERE o.courier_id=? AND o.status IN ('delivered','completed')";var args=new ArrayList<Object>();args.add(actor.id());
+        if(!status.equals("all")){where+=" AND o.status=?";args.add(status);}
+        long total=db.queryForObject("SELECT COUNT(*) FROM delivery_orders o"+where,Long.class,args.toArray());
+        args.add(limit);args.add(offset);
+        var items=db.queryForList("""
+            SELECT o.id,o.pickup_name,o.delivery_name,o.status,o.amount,o.delivered_at,o.completed_at,
+            EXISTS(SELECT 1 FROM order_reviews r WHERE r.order_id=o.id AND r.reviewer_id=o.courier_id) AS reviewed
+            FROM delivery_orders o
+            """+where+" ORDER BY o.delivered_at DESC,o.id LIMIT ? OFFSET ?",args.toArray());
+        for(var item:items)item.put("reviewed",yes(item.get("reviewed")));
+        return Map.of("items",items,"total",total,"example",data.example);
+    }
+
 }

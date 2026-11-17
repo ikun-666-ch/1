@@ -44,4 +44,7 @@ public class BusinessController {
     @GetMapping("/api/admin/users/{id}") public Map<String,Object> user(@PathVariable String id){return service.user(id);}
     @PutMapping("/api/admin/users/{id}/state") public Map<String,Object> account(HttpServletRequest r,@PathVariable String id,@Valid @RequestBody BusinessInputs.AccountState input){return service.setAccountState(principal(r),id,input.disabled(),input.reason());}
 
+    @GetMapping("/api/couriers/me/dashboard") public Map<String,Object> riderDashboard(HttpServletRequest r){return service.riderDashboard(principal(r));}
+    @GetMapping("/api/couriers/me/history") public Map<String,Object> riderHistory(HttpServletRequest r,@RequestParam(defaultValue="10") @Min(1) @Max(100) int limit,@RequestParam(defaultValue="0") @Min(0) int offset,@RequestParam(defaultValue="all") String status){return service.riderHistory(principal(r),limit,offset,status);}
+
 }
