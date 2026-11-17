@@ -1,0 +1,66 @@
+[
+  {
+    "id": "P1",
+    "name": "示例·东门快递站",
+    "type": "pickup",
+    "longitude": 120.004,
+    "latitude": 30.002,
+    "example": true
+  },
+  {
+    "id": "P2",
+    "name": "示例·西门快递站",
+    "type": "pickup",
+    "longitude": 120.0,
+    "latitude": 30.002,
+    "example": true
+  },
+  {
+    "id": "D1",
+    "name": "示例·一号宿舍",
+    "type": "delivery",
+    "longitude": 120.001,
+    "latitude": 30.004,
+    "example": true
+  },
+  {
+    "id": "D2",
+    "name": "示例·二号宿舍",
+    "type": "delivery",
+    "longitude": 120.003,
+    "latitude": 30.004,
+    "example": true
+  },
+  {
+    "id": "D3",
+    "name": "示例·三号宿舍",
+    "type": "delivery",
+    "longitude": 120.004,
+    "latitude": 30.0,
+    "example": true
+  },
+  {
+    "id": "D4",
+    "name": "示例·四号宿舍",
+    "type": "delivery",
+    "longitude": 120.001,
+    "latitude": 30.0,
+    "example": true
+  },
+  {
+    "id": "T1",
+    "name": "示例·教学楼",
+    "type": "teaching",
+    "longitude": 120.0,
+    "latitude": 30.004,
+    "example": true
+  },
+  {
+    "id": "T2",
+    "name": "示例·图书馆",
+    "type": "teaching",
+    "longitude": 120.002,
+    "latitude": 30.002,
+    "example": true
+  }
+]

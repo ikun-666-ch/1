@@ -1,0 +1,25 @@
+# SYNTHETIC example only. Never represents Eurasia University.
+data_source: geojson
+geojson_path: data/roads.geojson
+graph_path: data/example_graph.graphml
+pois_path: config/pois.example.json
+cache_path: data/cache/example_pois.npz
+max_snap_distance_m: 100
+osm:
+  bbox: null
+  center: null
+  radius_m: 1000
+planner:
+  capacity: 5
+  walking_speed_mps: 1.2
+  max_local_search_passes: 20
+pricing:
+  base_price: 2.0
+  included_distance_m: 500
+  step_distance_m: 500
+  step_price: 0.5
+simulation:
+  orders: 100
+  couriers: 4
+  arrival_rate_per_minute: 1.0
+  seed: 42

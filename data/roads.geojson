@@ -1,0 +1,206 @@
+{
+  "type": "FeatureCollection",
+  "name": "合成示例园区；非真实校园路网",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "示例道路 horizontal 1",
+        "synthetic": true
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            120.0,
+            30.0
+          ],
+          [
+            120.004,
+            30.0
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "示例道路 vertical 1",
+        "synthetic": true
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            120.0,
+            30.0
+          ],
+          [
+            120.0,
+            30.004
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "示例道路 horizontal 2",
+        "synthetic": true
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            120.0,
+            30.001
+          ],
+          [
+            120.004,
+            30.001
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "示例道路 vertical 2",
+        "synthetic": true
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            120.001,
+            30.0
+          ],
+          [
+            120.001,
+            30.004
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "示例道路 horizontal 3",
+        "synthetic": true
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            120.0,
+            30.002
+          ],
+          [
+            120.004,
+            30.002
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "示例道路 vertical 3",
+        "synthetic": true
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            120.002,
+            30.0
+          ],
+          [
+            120.002,
+            30.004
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "示例道路 horizontal 4",
+        "synthetic": true
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            120.0,
+            30.003
+          ],
+          [
+            120.004,
+            30.003
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "示例道路 vertical 4",
+        "synthetic": true
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            120.003,
+            30.0
+          ],
+          [
+            120.003,
+            30.004
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "示例道路 horizontal 5",
+        "synthetic": true
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            120.0,
+            30.004
+          ],
+          [
+            120.004,
+            30.004
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "示例道路 vertical 5",
+        "synthetic": true
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            120.004,
+            30.0
+          ],
+          [
+            120.004,
+            30.004
+          ]
+        ]
+      }
+    }
+  ]
+}

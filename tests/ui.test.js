@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Window} from 'happy-dom';
+import {readFileSync} from 'node:fs';
+const fetchResolvers={};
+globalThis.fetch=url=>new Promise(resolve=>{fetchResolvers[url]=resolve;});
 const window=new Window({url:'http://localhost:8000'});
 window.document.body.innerHTML='<div id="app"></div><div id="toast"></div><div id="overlay"></div>';
 globalThis.window=window;globalThis.document=window.document;globalThis.localStorage=window.localStorage;globalThis.FormData=window.FormData;
@@ -20,3 +23,28 @@ test('route selection and zoom update the map',()=>{click('nav [data-page="route
 test('simulation makes illustrative data limitation explicit',()=>{click('nav [data-page="simulation"]');assert.ok(text().includes('未运行规划算法'));assert.equal(document.querySelectorAll('.bar-row').length,3);});
 test('settings reject capacity below in-flight load, then save valid configuration',()=>{click('nav [data-page="settings"]');$('[name="capacity"]').value='2';$('#settings-form').dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));assert.ok($('#toast').textContent.includes('不能小于'));$('[name="capacity"]').value='6';$('#settings-form').dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));assert.equal(JSON.parse(localStorage.getItem('qinghe-admin-v1')).settings.capacity,6);});
 test('reset restores original records and settings',()=>{click('[data-action="reset"]');click('[data-action="confirm-reset"]');const data=JSON.parse(localStorage.getItem('qinghe-admin-v1'));assert.equal(data.settings.capacity,5);assert.equal(data.couriers.filter(c=>c.certification==='pending').length,3);assert.equal(data.orders.filter(o=>o.status==='pending').length,3);});
+
+test('computed experiment artifacts replace placeholders and show real metrics',async()=>{
+    const result=JSON.parse(readFileSync(new URL('../docs/results/simulation.json',import.meta.url)));
+    fetchResolvers['./generated/simulation.json']({ok:true,json:async()=>result});
+    await new Promise(resolve=>setTimeout(resolve,0));
+    click('nav [data-page="simulation"]');
+    assert.ok(text().includes('已运行算法'));
+    assert.ok(text().includes('100 单'));
+    assert.equal(document.querySelectorAll('.figure-panel img').length,2);
+    assert.ok(!text().includes('未运行规划算法'));
+});
+test('real campus artifact mounts source-traceable station list with no invented coordinates',async()=>{
+    const result=JSON.parse(readFileSync(new URL('../docs/results/campus_map.json',import.meta.url)));
+    fetchResolvers['./generated/campus_map.json']({ok:true,json:async()=>result});
+    await new Promise(resolve=>setTimeout(resolve,0));
+    click('nav [data-page="routes"]');
+    assert.ok(text().includes('西安欧亚学院'));
+    assert.ok(text().includes('5 个不连通'));
+    assert.equal(document.querySelectorAll('.station-card').length,5);
+    assert.ok($('#campus-map svg'));
+    assert.ok(text().includes('历史公开地址'));
+    click('[data-locate-station="EU-CN"]');
+    assert.ok($('.station-card.is-locating'));
+    assert.ok(text().includes('正在定位'));
+});

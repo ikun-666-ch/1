@@ -1,0 +1,33 @@
+[
+  {
+    "id": "EU-CAMPUS",
+    "name": "西安欧亚学院（OSM校区参考点）",
+    "type": "campus",
+    "longitude": 108.9186537,
+    "latitude": 34.1794866,
+    "example": false,
+    "coordinate_system": "WGS84",
+    "source": "https://nominatim.openstreetmap.org/search?q=西安欧亚学院&format=jsonv2",
+    "note": "校园参考位置，不是快递站或配送入口。"
+  },
+  {
+    "id": "EU-BUS-E",
+    "name": "欧亚学院公交站（周边参考点）",
+    "type": "reference",
+    "longitude": 108.9236463,
+    "latitude": 34.1806362,
+    "example": false,
+    "coordinate_system": "WGS84",
+    "source": "https://www.openstreetmap.org/node/13392225294"
+  },
+  {
+    "id": "EU-BUS-W",
+    "name": "欧亚学院西门公交站（周边参考点）",
+    "type": "reference",
+    "longitude": 108.913067,
+    "latitude": 34.1772964,
+    "example": false,
+    "coordinate_system": "WGS84",
+    "source": "https://www.openstreetmap.org/node/13398005485"
+  }
+]
