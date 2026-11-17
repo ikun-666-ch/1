@@ -11,6 +11,14 @@ import org.springframework.context.annotation.Bean;
 @SpringBootApplication
 public class CampusApplication {
     public static void main(String[] args) { SpringApplication.run(CampusApplication.class,args); }
+    @Bean io.swagger.v3.oas.models.OpenAPI openApi() {
+        return new io.swagger.v3.oas.models.OpenAPI().components(new io.swagger.v3.oas.models.Components().addSecuritySchemes("bearerAuth",new io.swagger.v3.oas.models.security.SecurityScheme().type(io.swagger.v3.oas.models.security.SecurityScheme.Type.HTTP).scheme("bearer")));
+    }
+    @Bean org.springdoc.core.customizers.OpenApiCustomizer protectedApiDocs() {
+        return api -> api.getPaths().forEach((path,item) -> {
+            if(path.startsWith("/api/")&&!path.equals("/api/auth/mock-login"))item.readOperations().forEach(operation -> operation.addSecurityItem(new io.swagger.v3.oas.models.security.SecurityRequirement().addList("bearerAuth")));
+        });
+    }
     @Bean Jackson2ObjectMapperBuilderCustomizer strictStrings() {
         return builder -> builder.postConfigurer(mapper -> {
             var config=mapper.coercionConfigFor(LogicalType.Textual);

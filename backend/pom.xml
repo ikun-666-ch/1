@@ -16,7 +16,14 @@
     <dependency><groupId>org.locationtech.jts</groupId><artifactId>jts-core</artifactId><version>1.20.0</version></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
   </dependencies>
-  <build><plugins>
+  <build>
+    <resources>
+      <resource><directory>src/main/resources</directory></resource>
+      <resource><directory>../admin</directory><targetPath>static</targetPath></resource>
+      <resource><directory>../docs/results</directory><targetPath>static/generated</targetPath><includes><include>*.json</include></includes></resource>
+      <resource><directory>../docs/figures</directory><targetPath>static/generated</targetPath><includes><include>*.png</include></includes></resource>
+    </resources>
+    <plugins>
     <plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId></plugin>
     <plugin><groupId>org.codehaus.mojo</groupId><artifactId>exec-maven-plugin</artifactId><version>3.5.0</version></plugin>
   </plugins></build>

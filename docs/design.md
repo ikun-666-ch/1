@@ -2,7 +2,7 @@
 
 ## 本阶段
 
-无框架 HTML / CSS / ES Modules，统一事件委托；`model.js` 提供可测试的业务校验，`app.js` 实现视图和浏览器持久化。业务状态由本地合成数据驱动，不具备后端安全边界。地图已加载真实 OSM 快照；仿真页已加载 Python 实际计算结果，实验数据类型另行标注。
+无框架 HTML / CSS / ES Modules，统一事件委托；`model.js` 提供可测试的业务校验，`app.js` 实现视图和浏览器持久化。业务状态由本地合成数据驱动，不具备后端安全边界。地图已加载真实 OSM 快照；仿真页已加载 Java 实际计算结果，实验数据类型另行标注。
 
 电脑采用固定侧边栏、两列图表和表格；760px 以下采用抽屉导航、订单卡片与全屏详情；430px 以下采用单列代取人卡片与设置表单。图表使用响应式 SVG。
 
@@ -92,8 +92,8 @@ stateDiagram-v2
 ```mermaid
 sequenceDiagram
   participant U as 用户
-  participant A as FastAPI
-  participant D as 数据库
+  participant A as Java Spring Boot
+  participant D as MySQL
   participant P as 动态规划器
   participant C as 代取人
   U->>A: 发布并模拟支付

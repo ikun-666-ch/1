@@ -48,3 +48,5 @@ test('real campus artifact mounts source-traceable station list with no invented
     assert.ok($('.station-card.is-locating'));
     assert.ok(text().includes('正在定位'));
 });
+
+test('settings show Java and MySQL migration without claiming a connected backend',()=>{click('nav [data-page="settings"]');assert.ok(text().includes('Java 21'));assert.ok(text().includes('MySQL 8.4'));assert.ok(text().includes('当前静态预览未连接'));});

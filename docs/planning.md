@@ -1,29 +1,38 @@
-# 路网与规划核心设计
+# Java 路网与规划核心设计
 
 ## 类图
 
 ```mermaid
 classDiagram
-  class RoadNetwork {
+  class WalkingGraph {
+    +nodes
+    +edges
+    +metadata
+    +distance(start,end)
+    +nodePath(start,end)
+    +coordinates(start,end)
+    +components()
+  }
+  class PoiNetwork {
     +graph
     +pois
-    +poi_matrix
-    +precompute()
+    +matrix
+    +loadPois(path,limit)
+    +precompute(cache,fingerprint)
     +distance(start,end)
-    +coordinates(start,end)
   }
   class Planner {
     +orders
     +couriers
     +submit(order)
     +cancel(order_id)
-    +complete_stop(courier_id,order_id,kind,now)
-    +set_online(courier_id,online)
-    +plan_route(courier_id)
+    +complete(courierId,orderId,kind,now)
+    +setOnline(courierId,online)
+    +planRoute(courierId)
   }
   class Courier {
     +id
-    +current_node
+    +currentNode
     +capacity
     +online
     +route
@@ -34,17 +43,18 @@ classDiagram
     +pickup
     +delivery
     +status
-    +courier_id
-    +created_at
-    +picked_at
-    +delivered_at
+    +courierId
+    +createdAt
+    +pickedAt
+    +deliveredAt
   }
   class Stop {
-    +order_id
+    +orderId
     +kind
     +node
   }
-  Planner --> RoadNetwork : 本地最短路
+  Planner --> PoiNetwork : 路网距离
+  PoiNetwork --> WalkingGraph : 本地最短路
   Planner "1" --> "*" Courier
   Planner "1" --> "*" Order
   Courier "1" --> "*" Stop
@@ -58,7 +68,7 @@ sequenceDiagram
   participant E as 新订单/业务事件
   participant P as Planner
   participant I as 最小代价插入
-  participant N as RoadNetwork
+  participant N as PoiNetwork / WalkingGraph
   participant L as 受约束局部搜索
   E->>P: submit(order)
   loop 每名在线代取人
@@ -94,4 +104,4 @@ stateDiagram-v2
   到达下一节点 --> 空闲节点: 继续选择下一条边
 ```
 
-实例中的 `current_node` 在仿真行走期间表示“已锁定边的下一节点规划锚点”，不是实时 GPS 坐标。行走未完成时不确认停靠，不重置已承诺的边长。HTTP 位置上报阶段需区分规划锚点与真实位置。
+实例中的 `currentNode` 在仿真行走期间表示“已锁定边的下一节点规划锚点”，不是实时 GPS 坐标。行走未完成时不确认停靠，不重置已承诺的边长。HTTP 位置上报阶段需区分规划锚点与真实位置。

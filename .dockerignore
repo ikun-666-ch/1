@@ -8,3 +8,6 @@ data
 docs
 __pycache__
 .pytest_cache
+backend/target/classes
+backend/target/test-classes
+backend/target/surefire-reports

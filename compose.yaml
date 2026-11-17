@@ -1,10 +1,27 @@
 services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set a random MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: qinghe
+      MYSQL_USER: qinghe
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set a separate random MYSQL_PASSWORD}
+    command: ["--innodb-buffer-pool-size=128M", "--innodb-log-buffer-size=8M", "--innodb-redo-log-capacity=64M", "--max-connections=30", "--performance-schema=OFF", "--table-open-cache=256"]
+    mem_limit: 512m
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql --protocol=TCP -h127.0.0.1 -uroot --batch -e 'SELECT 1' >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
   redis:
     image: redis:7-alpine
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Set a random URL-safe REDIS_PASSWORD}
-    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD}"]
-    # No host port: only the backend in this Compose network can reach Redis.
+    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD}"]
+    mem_limit: 128m
     healthcheck:
       test: ["CMD-SHELL", "REDISCLI_AUTH=$$REDIS_PASSWORD redis-cli ping | grep -q PONG"]
       interval: 5s
@@ -14,20 +31,22 @@ services:
   backend:
     build: .
     environment:
-      DATABASE_URL: sqlite:////app/data/application.db
+      MYSQL_URL: jdbc:mysql://mysql:3306/qinghe?serverTimezone=UTC&characterEncoding=UTF-8&allowPublicKeyRetrieval=true&useSSL=false
+      MYSQL_USER: qinghe
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD}
       CACHE_BACKEND: redis
       REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379/0
       CACHE_TTL_SECONDS: 15
       MOCK_LOGIN_ENABLED: ${MOCK_LOGIN_ENABLED:-false}
       ADMIN_BOOTSTRAP_CODE: ${ADMIN_BOOTSTRAP_CODE:-}
-      PRIVACY_NUMBER_PROVIDER: disabled
+    mem_limit: 768m
     ports:
-      - "127.0.0.1:8000:8000"
-    volumes:
-      - backend-data:/app/data
+      - "127.0.0.1:${HTTP_PORT:-8000}:8000"
     depends_on:
+      mysql:
+        condition: service_healthy
       redis:
         condition: service_healthy
     restart: unless-stopped
 volumes:
-  backend-data:
+  mysql-data:

@@ -1,127 +1,167 @@
 # 青禾速递 · 西安欧亚学院校园快递代取系统
 
-当前已完成：响应式管理员 Web 演示；独立 Python 路网与动态规划核心；公平的离线仿真实验；西安欧亚学院真实 OSM 地图导入、站点核验与标点。另已完成 FastAPI 学生认证、登录鉴权、SQLite 审核审计和可选 Redis 统计缓存。完整订单业务、支付和微信小程序尚未接入；线上管理页仍为静态演示。
+后端、路网处理、动态规划与仿真现已统一为 **Java 21**，业务数据库使用 **MySQL 8.4**，可选 Redis 缓存。已移除原服务代码及相关运行依赖。前端保留原生 HTML / CSS / JavaScript，兼容手机和电脑。
 
-## 运行环境
+当前已完成：管理员交互演示、14 位学号与本校学生人工认证 API、会话鉴权、事务审核、MySQL 唯一学号与审计、Redis 统计缓存、真实校园 OSM 地图、Java 路径规划与三策略离线仿真。完整订单、支付、小程序和管理页面的真实业务联调仍待完成。
 
-Python 3.11、Node.js 20+。本阶段验证环境为 Python 3.11.18、Node.js 24.22.1。Python 精确依赖保存在 `uv.lock`，前端依赖保存在 `package-lock.json`。
+## 环境与构建
+
+需要 **JDK 21、Maven 3.9+**。Node.js 20+ 仅用于前端构建/测试和本地 Docker 测试编排，服务器运行打包后的 JAR 不需要 Node 或编译器。
 
 ```bash
-# 使用 uv（会按锁文件准备 Python 依赖）
-uv sync --python 3.11 --extra test
-
-# 或已有 Python 3.11 的标准安装方式
-python3.11 -m venv .venv
-.venv/bin/python -m pip install -e '.[test,redis]'
-
+mvn -f backend/pom.xml package
 npm ci
-.venv/bin/python -m pytest
 npm test
 npm run build
-python3 -m http.server 8000 --directory dist
 ```
 
-打开 http://localhost:8000 。须通过 HTTP 访问，ES Modules 不支持双击 HTML 运行。前端运行不需要 Node 服务，Node 用于构建与测试。
+JAR：`backend/target/campus-parcel-0.4.0.jar`。Java 编译依赖与版本见 `backend/pom.xml`。JAR 包含管理端静态页面及本次实验 JSON/图片，普通 Node 构建产物位于 `dist/`，用于 Sites 静态预览。
 
-## 学生认证与 Redis 后端
+## 启动 Java + MySQL
 
-学号严格为 **14 位数字字符串**，保留前导零。必须由管理员核对西安欧亚学院在读材料后批准；格式正确不等于本校学生，未接入学校 SSO。唯一学号绑定、并发审核防重与审计在数据库事务中完成。
+先准备 MySQL 数据库 `qinghe` 和专用用户，再设置环境变量：
 
-后端启动、接口、Redis 配置及号码保护接入结论见 [docs/identity-cache.md](docs/identity-cache.md)。Redis 已用于可选统计缓存，并以真实 Redis 验证；线上静态管理页尚未连接该 API。号码服务未开通，不生成可拨打的假号码。
+```bash
+export MYSQL_URL='jdbc:mysql://127.0.0.1:3306/qinghe?serverTimezone=UTC&characterEncoding=UTF-8'
+export MYSQL_USER=qinghe
+export MYSQL_PASSWORD='替换为自己的数据库密码'
+java -Xms128m -Xmx384m -jar backend/target/campus-parcel-0.4.0.jar
+```
 
-## 两套数据，严格区分
+默认端口 8000，可用 `PORT` 修改。管理页 `/`，Swagger UI `/docs`，OpenAPI `/v3/api-docs`，健康接口 `/health`。Flyway 自动应用 `backend/src/main/resources/db/migration/`，不再创建或使用旧数据库。
 
-| 配置 | 路网与点位 | 用途 |
+模拟登录默认关闭。仅在开发时显式设置 `MOCK_LOGIN_ENABLED=true`，并设置至少 16 位的随机 `ADMIN_BOOTSTRAP_CODE` 创建演示管理员。普通用户通过开发 mock code 登录，权限由服务端决定；真实微信与学校 SSO 尚未接入。
+
+现有页面业务操作仍是浏览器演示，打包到 JAR 不代表已完成前后端业务联调。真实认证 API 可通过 Swagger 或 HTTP 客户端访问。
+
+## Docker Compose 与小服务器配置
+
+```bash
+# 先打包，再准备自己的随机密码；.env 不提交版本控制
+mvn -f backend/pom.xml -DskipTests package
+cp .env.example .env
+# 填写 MYSQL_ROOT_PASSWORD、MYSQL_PASSWORD、REDIS_PASSWORD
+# Redis 密码使用随机 URL-safe 字符，以便构成连接 URL
+ docker compose up -d --build
+```
+
+Compose 使用 MySQL 8.4、Redis 7 和只含 JRE 的后端镜像；MySQL/Redis 没有宿主机公开端口，管理/API 默认绑定 `127.0.0.1:8000`，之后可由反向代理提供 HTTPS。
+
+按 2 核 2GB 试用环境设置：Java 堆上限 384MB、MySQL buffer pool 128MB、连接池 4、Tomcat 最多 24 工作线程、Redis 数据上限 64MB。容器内存上限分别为后端 768MB、MySQL 512MB、Redis 128MB。JRE 镜像已构建，整组 Compose 验收受本次测试环境磁盘不足限制，尚未完成。这些配置用于小规模试用，不保证生产并发能力；还需为系统、宝塔等既有进程预留内存。OSM 下载和仿真建议在开发机器执行，不在订单高峰运行。
+
+## 自动测试
+
+```bash
+# 地理、规划、CLI、身份规则等单测；未提供 MySQL 测试环境时会跳过数据库集成类
+mvn -f backend/pom.xml test
+
+# 使用临时真实 MySQL 8.4 与 Redis，不用替代数据库；测试后清理本脚本容器
+node scripts/java-check.mjs
+
+# 额外检查实际打包 JAR：MySQL、静态页、OpenAPI、鉴权和默认关闭模拟登录
+CHECK_PACKAGED_JAR=1 node scripts/java-check.mjs
+
+# 检查实际 Compose 镜像和内存限制下的三服务启动；仅临时命名资源
+node scripts/compose-check.mjs
+
+npm test
+```
+
+Java 测试包含先取后送、逐站容量、独立暴力枚举、状态机、坐标转换、交点建图、曲线与 GraphML、缓存、不可达、在途插单、真实 MySQL 并发审核，以及冻结历史订单流的迁移对照。详细记录见 `docs/validation.md`。
+
+## 两套数据严格区分
+
+| 配置 | 数据 | 用途 |
 | --- | --- | --- |
-| `config/campus.yaml` | 西安欧亚学院及周边真实 OSM 路网，`data/campus_graph.graphml` | 地图、道路和站点核验 |
-| `config/example.yaml` | 明确标记的合成道路与 8 个示例 POI，`data/example_graph.graphml` | 完全离线、可复现的规划测试与仿真 |
+| `config/campus.yaml` | 真实 OSM：`data/campus_graph.graphml` | 西安欧亚学院及周边地图、参考点和站点核验 |
+| `config/example.yaml` | 合成道路与 8 个带“示例”标记的 POI | 离线算法测试与可复现实验 |
 
-已保存真实路网快照：360 个节点、1,078 条有向边，77 个节点在 OSM 校园边界内。保留 5 个不连通分量，不擅自用直线连接。OSM 是公开地图数据，不保证当前校门开放或道路完整。
+真实路网快照有 360 个节点、1,078 条有向边，77 个节点位于 OSM 校园边界内，保留 5 个不连通分量。现有 GraphML 继续使用，格式不要求原采集工具存在；Java 直接解析文件并计算最短路。
 
-### 真实校园与站点
+校方指南确认：菜鸟在健康服务中心（门诊楼）一楼，京东和顺丰在北区 4 号公寓楼附近。精确取件入口仍未验证。`config/stations.json` 保留这些品牌记录和公开来源，坐标为 `null`、`routing_enabled=false`。
 
-已根据校方公开指南建立三个校内品牌记录：门诊楼一层菜鸟，以及北区 4 号公寓楼附近的京东、顺丰。文本位置可以查证，但精确取件入口未经验证，坐标为 `null`，不参与规划。京东与顺丰可能共享服务区域，不假设为两栋建筑。
+校外按学校周边约 1 公里初筛，目前有姜溪花都 5 号楼菜鸟候选的公开地址资料，当前营业、入口和实际步行距离尚待核实；另列校方提到的西门外拼多多驿站，保持其原品牌。不会为凑数添加站点。
 
-校外按学校周边约 1 公里初筛。目前查到姜溪花都 5 号楼菜鸟的公开地址（含历史资料），当前营业、入口、距校步行距离仍待核实；另列校方提到的西门外拼多多驿站，保持其原品牌。没有为凑数添加其他“真实站点”。
+管理员可在真实地图上标点、导出核验资料。人工标点也不自动成为已核实可派单站点。`config/pois.json` 当前只存校园/公交参考点，不冒充取送入口。详情与 OSM 归属见 `docs/campus-data.md`。
 
-- `config/stations.json`：站名、品牌、地址、来源、核验状态和可空坐标。
-- `config/pois.json`：三个真实 OSM 校园/公交参考点，不是驿站入口，也不伪装成配送点。
-- 管理端“路线调度”：实际 Leaflet 地图、本地道路、校园边界、站点资料和管理员标点。标点只保存到当前浏览器，导出 JSON 后仍需核验，不自动启用真实派单。
-- 所有来源与核验缺口见 `docs/campus-data.md`。
+## Java 路网工具
 
-已有快照可离线使用。如需重新下载（需网络，公开 Overpass 可能限流）：
+先打包 JAR，随后所有命令均由 Java 执行，不启动 Web 服务或要求 MySQL：
 
 ```bash
-.venv/bin/python scripts/import_eurasia.py
-.venv/bin/python scripts/export_campus_map.py
+# 重新下载真实校园边界与 OSM 步行路网；需要联网，公开接口可能限流
+./scripts/campus import-campus
+
+# 只下载路网，或重新导出管理页地图
+./scripts/campus build-graph --config config/campus.yaml --source osm
+./scripts/campus export-map
+
+# 合成手绘道路：JTS 在同平面交点切分建图，保存 GraphML 和 POI 距离缓存
+./scripts/campus build-graph --config config/example.yaml --source geojson
+```
+
+`osm.bbox` 为 `[west,south,east,north]`，或使用 `center: [longitude,latitude]` 和 `radius_m`，两者不能同时设置。Java 从 Overpass 取得原始 OSM，道路按共享节点连接，保留立交不相连的原始拓扑；只有手绘 GeoJSON 才按同平面交点切分。
+
+真实校园手绘备用文件需自行提供 `data/eurasia/roads.manual.geojson`，不会静默使用示例道路替代真实校园。`OVERPASS_URL` 可在开发环境指定自建或可用数据端点；没有使用在线导航服务。
+
+## 动态规划与 Java 仿真
+
+核心在 `backend/src/main/java/cn/qinghe/campus/planner/`：Dijkstra 距离、对所有在线代取人枚举合法取送插入位置、最低增量派单、受约束 or-opt(1)，以及新单、取消、完成停靠点、上下线重规划。
+
+`Planner.planRoute(courierId)` 返回停靠点顺序、分段距离、预计耗时、累计 ETA、完整 WGS84 道路坐标。距离矩阵在 POI 加载时计算/读取，JSON 缓存用图与 POI 文件指纹隔离；非 POI 节点按需 Dijkstra。
+
+```bash
+./scripts/campus build-graph --config config/example.yaml
+./scripts/campus demo-route --config config/example.yaml
+./scripts/campus simulate --config config/example.yaml --orders 100 --couriers 4 --rate 1 --seeds 42 43 44
 npm run build
+# 要将更新后的图表嵌入 JAR，再打包一次
+mvn -f backend/pom.xml -DskipTests package
 ```
 
-通用路网下载或手绘输入：
+输出 `docs/results/simulation.csv`、完整参数/订单流/逐单结果 JSON 和 `docs/figures/` Java2D PNG 图。三策略共享同一订单流和初始位置，送达时间包含排队，全部订单送达后才结束。当前实验使用明确标记的合成道路，不能当作真实校园配送结论。
 
-```bash
-# 已配置真实校园 bbox；不会调用导航 API
-.venv/bin/python scripts/build_graph.py --config config/campus.yaml --source osm
+Java 的 `SplittableRandom` 与原实现的随机序列不同。为检查迁移没有改变算法，已把原始路网、订单流和输出保存为测试数据，Java 重放全部 9 组历史实验，四项主要指标误差在 `1e-6` 内。新实验结果与局限见 `docs/experiments.md`。
 
-# 完全离线的合成示例：道路交点切分、建图与 POI 校验
-.venv/bin/python scripts/build_graph.py --config config/example.yaml --source geojson
-```
+## 学生认证、Redis 与号码保护
 
-`osm.bbox` 顺序为 `[west, south, east, north]`，或填写 `center: [longitude, latitude]` 与半径，两者不可同时使用。替换校园时也必须替换真实 POI，不能让示例 POI 混入真实校园配置。真实校园的手绘补充输入需自行提供 `data/eurasia/roads.manual.geojson`；不会静默退回合成道路。
+- 学号严格为 14 位 ASCII 数字字符串，保留前导零；前端、Java Validation/Jackson 和 MySQL CHECK 均校验。
+- 格式合格不证明本校在读，管理员必须人工核对材料并确认；没有学校 SSO 或自动学籍验证。
+- 已认证学号唯一绑定；审批结果、审计和统计版本在 InnoDB 事务内提交。并发/过期审核返回 409，冲突整体回滚。
+- Redis 可选缓存统计，默认 TTL 15 秒；权限与学生资格始终查 MySQL，Redis 故障回退数据库。
+- 号码服务只有禁用的 Java `bind/release` 协议；没有服务商号码资源，不返回假的可拨打号码。
 
-## 动态规划核心
+接口与开通说明见 `docs/identity-cache.md`。
 
-- 所有在线代取人都枚举新订单 pickup/delivery 的合法插入位置，选增量距离最小者；都不可行时排队。
-- 每次插入后做受约束 or-opt(1) 停靠点重定位，拒绝任何破坏先取后送、容量或已取件归属的改动。
-- 新订单、取消、完成停靠点、上下线触发重规划。下线释放未取件订单；已持有包裹时拒绝下线。位置更新只改变出发节点，已取件订单不改派。
-- `Planner.plan_route(courier_id)` 返回停靠点、分段米数、分段时间、累计 ETA、完整 WGS84 道路几何坐标。
-- `RoadNetwork.from_config` 初始化时吸附 POI，并计算/读取图与 POI 指纹对应的 Dijkstra 距离矩阵。非 POI 节点按需 Dijkstra；改图或改点后缓存失效。
-- 经纬度接口内部均为 WGS84、坐标顺序为 `[longitude, latitude]`。`wgs84_to_gcj02` 仅供未来小程序接口边界使用；Leaflet 不转换。
+## 默认假设与边界
 
-## 仿真与复现
+1. 后端、算法、数据准备、图表均为 Java。HTML/JS 前端和 Node 构建/测试编排不属于后端运行时。
+2. 真实路网和合成实验严格分开，运营订单、学生名字、日期和金额仍是演示数据；学号示例不代表实际学籍。
+3. 校方位置描述不等于入口坐标，未核实站点不参与派单；校门通行时段和缺路需要现场确认。
+4. 周边约 1 公里是发现候选的范围，不保证 bbox 内所有地址都满足步行 1 公里。
+5. POI 默认吸附最近节点，阈值 100 米；超限或 POI 不可达时明确报错。POI 到节点的接近距离不计入路线，保留吸附距离供核验。
+6. 内部坐标统一 WGS84；几何处理临时投影为局部米制坐标，距离使用 WGS84 Vincenty，极少数反向不收敛点采用球面回退。现有路网边长和曲线均完整读取。
+7. 手绘线默认为同平面互通，约 1 毫米节点容差，不自动推断桥隧；OSM 路网按原始共享节点连接，排除禁止步行或 private/no access 的道路。新 OSM 导入器不做路段简化，节点数量可能多于旧快照。
+8. 容量默认 5，指已取件未送达包裹数；不限制未来已接受的任务总数。已取件不可改派或取消，持有包裹时拒绝下线。
+9. 上线视为同意自动派单。资格由业务端校验，独立算法仿真不表示真实用户已通过认证。
+10. FCFS 最近空闲代取人一次一单；最近邻先派距取件点近的人，再选合法最近停靠点；动态方案按增量距离后局部优化。同分按 ID 与稳定位置顺序打破平局。
+11. 路线不要求回出发点；步行默认 1.2 m/s，取送服务时间 0，暂不模拟天气、拥堵或配送时窗。
+12. 在途锁定当前边，当前节点字段表示下一节点规划锚点；未到达前不能确认停靠，已承诺的路程与时间不会被重排清零。
+13. CV 为每人累计步行距离的总体标准差/均值，包含零负载者；图表误差线为种子间总体标准差，最大送达汇总列为各次最大值的均值。
+14. 最小代价插入是局部启发式，不保证全局最优；以距离为目标可能牺牲时效和均衡，实验如实保留较差结果。
+15. 初始合成网由 Java 重新建图后为 25 个节点，消除了旧投影造成的边界近重复节点；历史对照固定使用原图，不能将两种拓扑与不同随机生成器的结果混同。
+16. 图表和路网在本地计算。地图瓦片由客户端联网请求 OSM，Leaflet 使用 WGS84，未来小程序接口才转换 GCJ-02。
+17. 原始证件上传、OCR、学校 SSO、真实微信和真实支付均未接入；材料引用编号不等于已上传并验真。
+18. 线上 Sites 是静态预览，业务操作和站点标点存当前浏览器，不会同步成真实 MySQL 认证。Java JAR 虽能提供同一页面，完整业务联调仍待做。
+19. 模拟登录默认关闭，只有明确开发配置才预置管理员；会话 token 只存哈希。缓存中不存权限、完整学号或证件材料。
+20. 基础价默认前 500 米 2 元，超出每 500 米加 0.5 元，不足进位；计价与退款业务 API 尚未实现。
+21. 未发现本仓库存在已部署的旧业务数据库，本轮没有导入或删除真实用户数据。若另有历史数据，需单独备份和映射导入，Flyway 建表不等于数据搬迁。
+22. JVM/MySQL/Redis 配置适合小规模试用，实际并发与 3Mbps 带宽需部署后压测。现有 64 请求测试只验证一致性，不是生产容量承诺。
+23. GCJ-02 为常见近似显示变换，不能作为测绘精度或地理边界定义。
+24. 响应式页面有 DOM 测试，真实浏览器、手机触控和地图瓦片视觉验收仍待完成。
 
-真实站点尚缺可靠坐标，因此当前仿真明确使用合成示例，不宣称为西安欧亚学院配送实测。
+## 后续工作
 
-```bash
-.venv/bin/python scripts/build_graph.py --config config/example.yaml
-.venv/bin/python scripts/demo_route.py --config config/example.yaml
-.venv/bin/python scripts/simulate.py --config config/example.yaml --orders 100 --couriers 4 --rate 1 --seeds 42 43 44
-npm run build
-```
+继续用 Java/MySQL 实现完整订单状态机事务、模拟支付、互评、骑手任务/位置与路线 API，并将管理端业务接入。核实真实驿站、宿舍与校门后再跑真实校园实验，随后接入微信小程序。用户指定服务器部署暂未执行。
 
-输出 `docs/results/simulation.csv`、完整实验参数/订单流/逐单耗时 JSON，以及 `docs/figures/` 对比图。管理端仿真页读取这些已计算的静态产物，无需运行后端。缺少产物时退回明确标记的界面示例。
-
-三算法共享同一订单流、初始位置、速度与容量；所有订单到达后继续模拟至全部送达。送达耗时包含排队；步行距离包含空走和已锁定路段。在途新订单不会把代取人瞬移回节点：当前边必须走完，重排从下一节点开始。
-
-已跑实验均值与局限见 `docs/experiments.md`。最小代价插入是启发式，不保证全局最优；距离目标也不保证时间、均衡指标最好。
-
-## 已实现的管理端
-
-总览、订单筛选/分页/详情/取件前取消/CSV、代取人认证审核、用户状态、真实校园地图与站点核验、仿真评估和配置。响应式适配手机与电脑；手机采用抽屉导航、订单卡片、全屏详情和单列设置。业务操作仍是浏览器演示，尚无后端安全边界。
-
-## 所有默认假设
-
-1. 真实 OSM 数据与合成实验完全分开。运营订单、学生名字、日期和金额仍为合成示例，不能当成实际校园运营数据。
-2. 校方公开的“附近”不是入口坐标。待核实站点 `routing_enabled=false`；管理员地图标点也不等于实测，不自动接入规划。
-3. 周边约 1 公里是候选搜集范围；未有精确位置的站点不声称满足 1 公里步行限制。真实校门、通行时段、门禁和地图缺路需要现场核验。
-4. POI 吸附采用最近节点，最大距离默认 100 米；超过阈值或 POI 不连通时明确报错。点位到吸附节点的接近距离不计入路径成本，输出吸附距离供复核。
-5. GeoJSON 手绘线默认均为同一平面的互通步行道路，交点切分；不自动推断桥梁/隧道立交。几何计算临时投影为米制，保存图和接口坐标仍是 WGS84。近重合端点容差约 1 毫米。
-6. 边长沿所有几何顶点按 WGS84 椭球计米，不使用端点直线代替曲线；步行路线不要求回到初始点。
-7. 单人容量默认 5，指“已取件、未送达”的包裹数，不是未来可接受任务总数。当前不另设待办路线长度上限或配送时窗。
-8. 上线代表接受自动派单；代取人认证资格由未来后端校验。只有下线等必要事件释放未取件任务，已取件归属固定。
-9. 可在取件前取消；已取件订单禁止取消。配送开始在仿真停靠点完成过程中隐式流转，不绕过状态机。对外业务动作与支付退款由后端阶段实现。
-10. 仿真到达过程为指数间隔的泊松到达，生成给定订单数；默认速度 1.2 m/s、取送现场服务时间 0 秒、不模拟红绿灯/天气/拥堵。各基线采用相同条件。
-11. FCFS 派最近空闲代取人、一次一单；最近邻派距取件点最近的在线代取人，再选择当前约束允许的最近停靠点；动态方案比较增量距离后局部优化。距离相同按代取人 ID 和稳定位置顺序打破平局。
-12. 负载均衡度使用每人实际累计步行距离的总体标准差 / 均值（CV），包含零负载代取人。图表误差线是跨种子的总体标准差，不是置信区间。最大送达时间汇总列为各次最大值的均值，原 CSV 保留逐次最大值。
-13. 距离最小目标可能集中派单、延迟部分订单，本阶段如实报告，不人为删掉较差种子或声称所有指标领先。
-14. 地图瓦片联网显示，路网计算完全本地，不调用在线路径规划 API。Leaflet 1.9.4 已随源码提供并保留许可证，图表和道路快照离线可用；底图加载失败不改变路网数据。
-15. 后端已有 SQLite 学生认证、模拟登录与角色鉴权；模拟登录默认关闭，尚无真实微信/学校登录或支付。线上静态管理页的审核、站点标点和设置仍仅存当前浏览器，不跨设备同步，也未与新 API 联调。
-16. 前 500 米基础价，超出每 500 米按一个阶梯收费，不足进位；默认 2 元、阶梯 0.5 元。实际计价接口尚未接入。
-17. GCJ-02 使用常见近似变换和常规区域边界，不能当成测绘精度或地理边界定义。
-18. 本阶段通过单元、DOM 与快照验证；缺少 Sites 指定的浏览器工具，真实浏览器、瓦片联网显示、手机触控及布局视觉验收仍待完成。
-
-## 后续阶段
-
-FastAPI + SQLAlchemy + SQLite 的学生认证、登录鉴权和审核审计已完成；下一阶段实现订单状态机事务、模拟支付、互评、任务与路线接口，并将管理端从演示数据接入后端。之后实现微信原生小程序。服务器部署按用户最新安排暂缓。
-
-`docs/design.md`、`docs/planning.md` 包含 Mermaid 用例、类、状态与派单时序设计。
+`docs/design.md`、`docs/planning.md` 包含 Mermaid 用例、类、状态和派单时序。

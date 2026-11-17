@@ -5,7 +5,7 @@
 - 学校地址：西安市东仪路 8 号，以校方生活指南为依据。
 - 校园边界：OpenStreetMap way `246285594`。来源 https://www.openstreetmap.org/way/246285594 ；Nominatim 公共查询返回 WGS84 多边形。
 - 路网采集 bbox：`[108.9018, 34.1667, 108.9345, 34.1917]`，涵盖校园边界外约 1 公里，用作候选初筛。实际边界外距离因方向不同有差异，不声称所有 bbox 内站点都满足步行 1 公里。
-- 原始道路通过 OSMnx 的 `network_type='walk'` 下载，在本地清洗。`data/campus_graph.graphml` 保存 360 个节点、1,078 条有向边；校内 77 个节点。各边保存曲线几何和沿线米制长度。
+- 现有快照首次由 OSM 步行数据采集生成并清洗；现在由 Java 直接读取，更新工具通过 Java HTTP/Overpass 和原始共享节点建图。`data/campus_graph.graphml` 保存 360 个节点、1,078 条有向边；校内 77 个节点。各边保存曲线几何和沿线米制长度。
 - `data/eurasia/campus.osm` 是校园 bbox 的 OSM XML 快照，`features.geojson` 是从该快照导出的地物。OSM API 返回完整道路时会带入 bbox 外引用节点，不能把全部地物误认为校内设施。
 - 路网和地物来自 © OpenStreetMap contributors，ODbL 1.0：https://www.openstreetmap.org/copyright 。数据导出中保留来源与许可，Leaflet 显示归属。
 
@@ -35,7 +35,7 @@
 
 - OSM 路网有 5 个弱连通分量；不擅自连通，也不自动删除较小分量掩盖问题。
 - 公开地物中尚未获得可靠站点入口坐标。`config/stations.json` 中精确经纬度均为 `null`，`routing_enabled=false`。
-- 默认 `config/pois.json` 仅包含真实校园和公交参考点，不参与取送仿真，不能当作驿站或宿舍替代点。
+- 默认 `config/pois.json` 仅包含真实校园和公交参考点，不参与取送仿真，不能当作驿站或宿舍替代点。Java CLI 导出同一 WGS84 边界与道路，不编造新的坐标。
 - 管理端可以人工点选入口、保存和导出；来源为 `administrator_map_confirmation`，仍不自动启用真实派单。
 - 后续需验证校门连通、门禁、营业状态和取件入口；得到可靠坐标后，新增配送 POI 并校验吸附距离与两两可达性，再运行真实地图仿真。
 - 商用地图点位可能采用 GCJ-02 / BD-09。未明确原始坐标系的坐标不能直接写入 WGS84 路网，本阶段未抓取或混用这些坐标。
