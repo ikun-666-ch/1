@@ -235,4 +235,39 @@ class OrdersMysqlTest {
         assertEquals(422,call("GET","/api/couriers/me/history?limit=0",rider,null).status);assertEquals(422,call("GET","/api/couriers/me/history?status=picked",rider,null).status);
     }
 
+    @Test void customerNamespaceNeverInheritsAdminOrCourierVisibility(){
+        var owner=login("customer-login-0001");var other=login("customer-login-0002");var admin=login(ADMIN);String id=paid(owner);
+        for(var actor:List.of(other,admin)){assertEquals(404,call("GET","/api/customer/orders/"+id,actor,null).status);assertEquals(404,call("GET","/api/customer/orders/"+id+"/tracking",actor,null).status);assertEquals(404,call("POST","/api/customer/orders/"+id+"/cancel",actor,Map.of("reason","越权不可")).status);}
+        assertEquals(id,call("GET","/api/customer/order-requests/"+createKey,owner,null).body.get("id"));
+        assertEquals(404,call("GET","/api/customer/order-requests/"+createKey,other,null).status);
+        assertEquals(0,((Number)call("GET","/api/customer/orders",admin,null).body.get("total")).intValue());
+        assertEquals(1,((Number)call("GET","/api/customer/orders",owner,null).body.get("total")).intValue());
+    }
+    @Test void customerFiltersSeparateUnpaidFromTheDispatchQueue(){
+        var customer=login("customer-login-0001");createKey="customer-unpaid-0001";assertEquals(201,create(customer).status);paid(customer);
+        assertEquals(1,((Number)call("GET","/api/customer/orders?filter=unpaid",customer,null).body.get("total")).intValue());
+        assertEquals(1,((Number)call("GET","/api/customer/orders?filter=active",customer,null).body.get("total")).intValue());
+        var counts=(Map<?,?>)call("GET","/api/customer/summary",customer,null).body.get("counts");assertEquals(2,((Number)counts.get("total")).intValue());assertEquals(1,((Number)counts.get("unpaid")).intValue());
+        assertEquals(422,call("GET","/api/customer/orders?filter=unknown",customer,null).status);assertEquals(422,call("GET","/api/customer/orders?limit=0",customer,null).status);
+    }
+    @Test void customerTrackingDoesNotExposeOtherTasksOrPostDeliveryGps(){
+        var rider=courier("rider-login-0001","00000000000001");gps(rider,"P1",1);online(rider,true);
+        var a=login("customer-login-0001");var b=login("customer-login-0002");String id=paid(a),other=paid(b);
+        var tracking=call("GET","/api/customer/orders/"+id+"/tracking",a,null).body;assertEquals("own_order_shortest_reference",tracking.get("path_kind"));assertFalse(tracking.toString().contains(other));assertFalse(tracking.toString().contains("SECRET-123"));assertNotNull(((Map<?,?>)tracking.get("courier")).get("location"));
+        call("POST","/api/orders/"+other+"/cancel",b,Map.of());assertEquals(200,action(rider,id,"pickup").status);assertEquals(200,action(rider,id,"start-delivery").status);gps(rider,"D1",2);assertEquals(200,action(rider,id,"deliver").status);
+        var delivered=(Map<?,?>)call("GET","/api/customer/orders/"+id+"/tracking",a,null).body.get("courier");assertNull(delivered.get("location"));assertNull(delivered.get("location_at"));assertEquals("not_shared_after_delivery",delivered.get("location_status"));
+    }
+    @Test void customerActionsEnforceOwnershipAndCompletionBeforeRating(){
+        var rider=courier("rider-login-0001","00000000000001");gps(rider,"P1",1);online(rider,true);var customer=login("customer-login-0001");String id=paid(customer);
+        assertEquals(404,call("POST","/api/customer/orders/"+id+"/mock-pay",rider,null).status);assertEquals(409,call("POST","/api/customer/orders/"+id+"/confirm",customer,null).status);
+        assertEquals(200,action(rider,id,"pickup").status);assertEquals(409,call("POST","/api/customer/orders/"+id+"/cancel",customer,Map.of()).status);action(rider,id,"start-delivery");gps(rider,"D1",2);action(rider,id,"deliver");
+        assertEquals(200,call("POST","/api/customer/orders/"+id+"/confirm",customer,null).status);assertEquals(200,call("POST","/api/customer/orders/"+id+"/confirm",customer,null).status);
+        assertEquals(404,call("POST","/api/customer/orders/"+id+"/reviews",rider,Map.of("score",5)).status);assertEquals(201,call("POST","/api/customer/orders/"+id+"/reviews",customer,Map.of("score",5)).status);
+        var item=(Map<?,?>)((List<?>)call("GET","/api/customer/orders?filter=completed",customer,null).body.get("items")).getFirst();assertEquals(true,item.get("reviewed"));
+    }
+    @Test void customerQuoteRulesAreServerSuppliedAndCreationUsesCurrentPrice(){
+        var user=login("customer-login-0001");var quoted=call("POST","/api/customer/orders/quote",user,Map.of("pickup_poi_id","P1","delivery_poi_id","D1"));assertEquals(200,quoted.status);assertTrue(quoted.body.get("pricing") instanceof Map);
+        db.update("UPDATE business_settings SET base_price=10,version=version+1 WHERE id=1");var created=create(user);assertEquals(201,created.status);assertNotEquals(quoted.body.get("amount"),created.body.get("amount"));assertEquals("unpaid",created.body.get("payment_status"));assertEquals(0,db.queryForObject("SELECT COUNT(*) FROM mock_payments",Integer.class));
+    }
+
 }

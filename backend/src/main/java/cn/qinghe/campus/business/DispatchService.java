@@ -46,7 +46,7 @@ public class DispatchService {
         var pickup=usable(input.pickupPoiId(),"pickup");var delivery=usable(input.deliveryPoiId(),"delivery");
         double distance=data.network.distance((String)pickup.get("node"),(String)delivery.get("node"));
         if(!Double.isFinite(distance))throw new ApiException(422,"取送点路网不连通");var rules=settings();
-        return Map.of("distance_m",distance,"amount",pricing(rules).quote(distance),"currency","CNY","pricing_version",rules.get("version"),"example",data.example,"payment_provider","mock");
+        return Map.of("distance_m",distance,"amount",pricing(rules).quote(distance),"currency","CNY","pricing_version",rules.get("version"),"example",data.example,"payment_provider","mock","pricing",Map.of("base_price",rules.get("base_price"),"included_distance_m",rules.get("included_distance_m"),"step_distance_m",rules.get("step_distance_m"),"step_price",rules.get("step_price")));
     }
     @Transactional(readOnly=true) public Map<String,Object> quote(BusinessInputs.OrderInput input){return quoteInternal(input);}
     @Transactional public Map<String,Object> create(Principal actor,String key,BusinessInputs.OrderInput input){
@@ -317,5 +317,63 @@ public class DispatchService {
         for(var item:items)item.put("reviewed",yes(item.get("reviewed")));
         return Map.of("items",items,"total",total,"example",data.example);
     }
+
+    private Map<String,Object> customerRow(Principal actor,String id){
+        var order=row(id);if(!actor.id().equals(order.get("owner_id")))throw new ApiException(404,"订单不存在");return order;
+    }
+    @Transactional(readOnly=true) public Map<String,Object> customerSummary(Principal actor){
+        var counts=db.queryForMap("""
+            SELECT COUNT(*) AS total,
+            COALESCE(SUM(status='pending' AND payment_status='unpaid'),0) AS unpaid,
+            COALESCE(SUM((status='pending' AND payment_status='paid') OR status IN ('accepted','picked','delivering')),0) AS active,
+            COALESCE(SUM(status='delivered'),0) AS delivered,COALESCE(SUM(status='completed'),0) AS completed,
+            COALESCE(SUM(status='cancelled'),0) AS cancelled FROM delivery_orders WHERE owner_id=?
+            """,actor.id());return Map.of("counts",counts,"example",data.example);
+    }
+    @Transactional(readOnly=true) public Map<String,Object> customerOrders(Principal actor,int limit,int offset,String filter){
+        String condition=switch(filter){case "all"->"1=1";case "unpaid"->"o.status='pending' AND o.payment_status='unpaid'";
+            case "active"->"((o.status='pending' AND o.payment_status='paid') OR o.status IN ('accepted','picked','delivering'))";
+            case "delivered","completed","cancelled"->"o.status='"+filter+"'";default->throw new ApiException(422,"未知用户订单筛选");};
+        String where=" WHERE o.owner_id=? AND ("+condition+")";
+        long total=db.queryForObject("SELECT COUNT(*) FROM delivery_orders o"+where,Long.class,actor.id());
+        var items=db.queryForList("""
+            SELECT o.id,o.pickup_name,o.delivery_name,o.amount,o.distance_m,o.status,o.payment_status,o.created_at,o.version,
+            EXISTS(SELECT 1 FROM order_reviews r WHERE r.order_id=o.id AND r.reviewer_id=o.owner_id) AS reviewed
+            FROM delivery_orders o
+            """+where+" ORDER BY o.created_at DESC,o.id LIMIT ? OFFSET ?",actor.id(),limit,offset);
+        for(var item:items)item.put("reviewed",yes(item.get("reviewed")));return Map.of("items",items,"total",total,"example",data.example);
+    }
+    @Transactional(readOnly=true) public Map<String,Object> customerRequest(Principal actor,String key){
+        if(!key.matches("[A-Za-z0-9_-]{8,64}"))throw new ApiException(422,"无效的下单请求编号");
+        var rows=db.queryForList("SELECT id FROM delivery_orders WHERE owner_id=? AND request_key=?",actor.id(),key);
+        if(rows.isEmpty())throw new ApiException(404,"尚未找到此请求对应的已提交订单");return customerDetail(actor,(String)rows.getFirst().get("id"));
+    }
+    @Transactional(readOnly=true) public Map<String,Object> customerDetail(Principal actor,String id){customerRow(actor,id);return detail(actor,id);}
+    /** The customer sees their own reference path, never the courier's multi-customer route. */
+    @Transactional(readOnly=true) public Map<String,Object> customerTracking(Principal actor,String id){
+        var order=customerRow(actor,id);var result=new LinkedHashMap<String,Object>();
+        result.put("order_id",id);result.put("status",order.get("status"));result.put("coordinate_system","WGS84");result.put("example",data.example);
+        result.put("pickup",Map.of("name",order.get("pickup_name"),"longitude",order.get("pickup_longitude"),"latitude",order.get("pickup_latitude")));
+        result.put("delivery",Map.of("name",order.get("delivery_name"),"longitude",order.get("delivery_longitude"),"latitude",order.get("delivery_latitude")));
+        result.put("coordinates",data.graph.coordinates((String)order.get("pickup_node"),(String)order.get("delivery_node")).stream().map(p->List.of(p.longitude(),p.latitude())).toList());
+        result.put("distance_m",order.get("distance_m"));result.put("path_kind","own_order_shortest_reference");result.put("courier",null);
+        if(order.get("courier_id")!=null){
+            var courier=new LinkedHashMap<String,Object>();var person=db.queryForMap("SELECT display_name FROM users WHERE id=?",order.get("courier_id"));
+            courier.put("display_name",person.get("display_name"));courier.put("campus_student_verified",db.queryForObject("SELECT COUNT(*) FROM student_identities WHERE user_id=?",Integer.class,order.get("courier_id"))>0);
+            courier.put("location",null);courier.put("location_at",null);courier.put("location_status","not_shared_after_delivery");
+            if(Set.of("accepted","picked","delivering").contains(order.get("status"))){
+                var profiles=db.queryForList("SELECT * FROM courier_profiles WHERE user_id=?",order.get("courier_id"));
+                courier.put("location_status","unavailable");
+                if(!profiles.isEmpty()){var p=profiles.getFirst();courier.put("location_at",p.get("location_at"));courier.put("location_status",fresh(p)?"available":"stale");
+                    if(fresh(p))courier.put("location",Map.of("longitude",p.get("longitude"),"latitude",p.get("latitude")));}
+            }
+            result.put("courier",courier);
+        }
+        return result;
+    }
+    @Transactional public Map<String,Object> customerPay(Principal actor,String id){lock(actor);customerRow(actor,id);return pay(actor,id);}
+    @Transactional public Map<String,Object> customerCancel(Principal actor,String id,String reason){lock(actor);customerRow(actor,id);return cancel(actor,id,reason);}
+    @Transactional public Map<String,Object> customerConfirm(Principal actor,String id){lock(actor);customerRow(actor,id);return confirm(actor,id);}
+    @Transactional public Map<String,Object> customerReview(Principal actor,String id,BusinessInputs.Review input){lock(actor);customerRow(actor,id);return review(actor,id,input);}
 
 }
