@@ -76,6 +76,9 @@ try{
       const riderUI=run(['node','scripts/check-mobile-rider.mjs'],{allow:true,input:JSON.stringify({base:runtime.base,admin,owner,existingRider:rider})});
       if(riderUI.status!==0)throw Error('Mobile rider DOM check failed: '+riderUI.stdout+riderUI.stderr);
       console.log(riderUI.stdout.trim());
+      const customerUI=run(['node','scripts/check-mobile-customer.mjs'],{allow:true,input:JSON.stringify({base:runtime.base,admin,existingRider:rider})});
+      if(customerUI.status!==0)throw Error('Mobile customer DOM check failed: '+customerUI.stdout+customerUI.stderr);
+      console.log(customerUI.stdout.trim());
       const ui=run(['node','scripts/check-live-admin.mjs'],{allow:true,input:JSON.stringify({base:runtime.base,admin,owner})});
       if(ui.status!==0)throw Error('Packaged administrator DOM check failed: '+ui.stdout+ui.stderr);
       console.log(ui.stdout.trim());

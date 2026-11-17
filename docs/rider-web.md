@@ -51,3 +51,5 @@ CHECK_PACKAGED_JAR=1 node scripts/java-check.mjs
 最新72项Java、83项前端测试通过。`scripts/check-mobile-rider.mjs` 在实际打包Java/MySQL服务上通过手机DOM执行登录、提交认证、管理员批准、定位上线、自动派单、取件、开始配送、到点送达、等待用户确认、评价、下线退出，并核对后端回读。GPS在该测试中是明确的合成校园观测，不是物理手机定位。JAR实际提供的手机HTML/CSS/JS与源文件逐字核对。
 
 这不等于iOS/Android实机排版、触控、微信内置浏览器或真实GPS/地图瓦片视觉验收。当前环境没有受支持的Sites浏览器预览入口，未改装替代浏览器。需要部署HTTPS后进行现场真机验收；用户服务器尚未部署。
+
+手机用户端已接入，入口`/customer.html`，与骑手会话独立。用户下单/模拟付款后自动派单，骑手送达后由用户页面确认，再开放双方评价。用户地图不会读取骑手全部多单路线。见 [customer-web.md](customer-web.md)。

@@ -55,3 +55,5 @@ CHECK_PACKAGED_JAR=1 node scripts/java-check.mjs
 测试需要JDK21、Maven、Docker。`MVN_BIN`可指定Maven路径。DOM测试不能代替实际手机排版、浏览器地图瓦片和触控验收；详细结果见 [validation.md](validation.md)。完整Compose资源验收和用户服务器部署仍待执行。
 
 手机骑手端入口为`/rider.html`，使用独立会话，不覆盖管理会话。管理员可在本工作台审核其申请、核准点位和查看其路线。骑手使用说明见 [rider-web.md](rider-web.md)。
+
+手机优先用户端入口为`/customer.html`，使用第三个独立会话键；用户下单和骑手取送已通过真实Java/MySQL联调。见 [customer-web.md](customer-web.md)。

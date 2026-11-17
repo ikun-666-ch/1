@@ -94,3 +94,5 @@ java -Xms128m -Xmx384m -jar backend/target/campus-parcel-0.4.0.jar
 管理页面登录、部署模式、响应式与会话策略见 [admin-web.md](admin-web.md)。管理员停用账号不删除历史订单；未取件任务释放，持有包裹的骑手拒绝停用，恢复账号后需骑手自行上线。账号停用会立即阻止已有会话访问，恢复后尚未到期的既有会话可再次使用。
 
 手机骑手页面已接入上述业务，入口 `/rider.html`。定位、任务顺序、个人会话与后台运行限制见 [rider-web.md](rider-web.md)。
+
+用户手机专用入口为 `/customer.html`。严格本人权限、幂等请求查询、分类订单、进度参考地图和用户动作使用新的 `/api/customer/` 命名空间；接口完整清单及恢复策略见 [customer-web.md](customer-web.md)。即使管理员使用用户端也不能通过该命名空间读取其他人的订单。
