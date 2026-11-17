@@ -12,6 +12,10 @@ import java.util.*;
 @Component
 public class BusinessBootstrap implements ApplicationRunner {
     private final JdbcTemplate db;private final BusinessDataset data;
+    private volatile boolean ready;
+    public boolean isReady(){return ready;}
+    @org.springframework.context.event.EventListener(org.springframework.boot.context.event.ApplicationReadyEvent.class)
+    public void markReady(){ready=true;}
     public BusinessBootstrap(JdbcTemplate db,BusinessDataset data){this.db=db;this.data=data;}
     @Override @Transactional public void run(ApplicationArguments args) throws Exception {
         var state=db.queryForMap("SELECT * FROM dispatch_state WHERE id=1 FOR UPDATE");

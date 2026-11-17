@@ -40,6 +40,7 @@ class OrdersMysqlTest {
     @Autowired cn.qinghe.campus.business.BusinessDataset dataset;
     @BeforeEach void clean(){
         for(String table:List.of("order_reviews","order_events","courier_route_stops","mock_payments","delivery_orders","courier_profiles","identity_audits","student_identities","courier_applications","login_sessions"))db.update("DELETE FROM "+table);
+        db.update("DELETE FROM business_pois WHERE id='NEW-POINT'");
         db.update("UPDATE business_settings SET capacity=5,walking_speed_mps=1.2,base_price=2,included_distance_m=500,step_distance_m=500,step_price=0.5,version=1");
         db.update("UPDATE business_pois SET routing_enabled=TRUE WHERE id IN ('P1','P2','D1','D2','D3','D4')");
         db.update("DELETE FROM users WHERE role='user'");db.update("UPDATE cache_revisions SET revision=revision+1 WHERE id=1");
@@ -159,6 +160,18 @@ class OrdersMysqlTest {
         assertEquals(422,call("GET","/api/orders?limit=101",customer,null).status);assertEquals(422,call("GET","/api/orders?status=invalid",customer,null).status);
         var rider=courier("rider-login-0001","00000000000001");assertEquals(409,call("POST","/api/couriers/me/availability",rider,Map.of("online",true)).status);
         assertEquals(422,call("POST","/api/couriers/me/location",rider,Map.of("longitude","120.0","latitude",30,"sequence",1)).status);
+    }
+
+    @Test void mapAndExperimentInterfacesKeepCoordinateAndDataLabels(){
+        var user=login("customer-login-0001");var admin=login(ADMIN);
+        assertEquals(401,call("GET","/api/graph",null,null).status);
+        var graph=call("GET","/api/graph",user,null);assertEquals(200,graph.status);assertEquals("WGS84",graph.body.get("coordinate_system"));assertEquals(true,graph.body.get("example"));assertEquals(80,((List<?>)graph.body.get("features")).size());
+        assertEquals(403,call("GET","/api/admin/pois/distance-matrix",user,null).status);
+        var matrix=call("GET","/api/admin/pois/distance-matrix",admin,null).body;assertEquals(6,((List<?>)matrix.get("poi_ids")).size());
+        var distances=(List<List<Number>>)matrix.get("distance_m");for(int i=0;i<distances.size();i++)assertEquals(0,distances.get(i).get(i).doubleValue());
+        var pois=call("GET","/api/pois?coordinate_system=gcj02",user,null);assertEquals("GCJ-02",pois.body.get("coordinate_system"));
+        assertEquals(422,call("GET","/api/pois?coordinate_system=other",user,null).status);
+        var experiments=call("GET","/api/admin/simulation-results",admin,null);assertEquals(200,experiments.status);assertEquals(true,experiments.body.get("synthetic_network"));assertEquals("java",experiments.body.get("engine"));
     }
 
 }

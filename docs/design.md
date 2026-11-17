@@ -6,23 +6,23 @@
 
 电脑采用固定侧边栏、两列图表和表格；760px 以下采用抽屉导航、订单卡片与全屏详情；430px 以下采用单列代取人卡片与设置表单。图表使用响应式 SVG。
 
-## 后续接口契约（未实现）
+## 当前后端接口（管理页尚未联调）
 
 | 方法与路径 | 用途 |
 | --- | --- |
 | POST /api/auth/mock-login | 模拟登录，由后端授予账号权限 |
 | GET /api/admin/stats | 当前业务统计 |
-| GET /api/orders?status=&q=&page= | 角色及数据归属过滤后的订单 |
+| GET /api/orders?status=&limit=&offset= | 角色及数据归属过滤后的订单 |
 | GET /api/orders/{id} | 订单详情及进度 |
 | POST /api/orders/{id}/cancel | 验证取件前取消，事务更新路线 |
 | GET /api/admin/courier-applications | 待审核申请 |
 | POST /api/admin/courier-applications/{id}/review | 审核与原因记录 |
 | GET /api/admin/couriers | 运力和在线状态 |
-| GET /api/couriers/{id}/route | 路线、分段距离、耗时、WGS84 坐标 |
+| GET /api/admin/couriers/{id}/route | 路线、分段距离、耗时、WGS84 坐标 |
 | GET /api/graph | 实际路网 GeoJSON |
 | GET /api/pois | 实际配置 POI 与数据来源 |
 | GET /api/admin/simulation-results | 真实仿真结果及实验参数 |
-| GET/PATCH /api/admin/settings | 版本化系统配置 |
+| GET/PUT /api/admin/settings | 版本化系统配置 |
 
 所有权限、状态机、取消退款、任务释放和持单上限都必须在后端重新校验，不能依赖前端检查。
 
@@ -30,6 +30,11 @@
 
 ```mermaid
 flowchart LR
+  Student[下单用户] --> Publish((发布订单与模拟付款))
+  Student --> Confirm((确认送达与评价))
+  Rider[认证代取人] --> Online((上报位置与上下线))
+  Rider --> Tasks((查看路线与取送))
+  Rider --> Apply((提交本校学生认证))
   Admin[系统管理员] --> Overview((查看运营总览))
   Admin --> Orders((查询与处理订单))
   Admin --> Review((审核代取人))
@@ -87,7 +92,7 @@ stateDiagram-v2
   已确认完成 --> [*]
 ```
 
-## 派单时序（规划核心已实现，业务后端尚未接入）
+## 派单时序（Java/MySQL 已实现）
 
 ```mermaid
 sequenceDiagram
@@ -97,12 +102,18 @@ sequenceDiagram
   participant P as 动态规划器
   participant C as 代取人
   U->>A: 发布并模拟支付
-  A->>D: 创建待分配订单
+  A->>D: 保存未付款订单
+  U->>A: 模拟付款
+  A->>D: 锁定派单状态并读取当前路线
+  A->>D: 写入唯一模拟扣款
   A->>P: 新订单事件
   P->>P: 枚举合法取送插入位置
   P->>P: 比较增量距离并局部优化
   P-->>A: 分配结果与新路线 / 排队
   A->>D: 事务保存订单和路线
+  Note over A,D: 订单、流水、路线与事件同一事务；失败整体回滚
   C->>A: 查询任务路线
   A-->>C: 停靠点、距离、ETA、坐标
 ```
+
+完整请求字段、权限、幂等与位置规则见 [orders-api.md](orders-api.md)。静态网页业务暂未调用这些接口，当前浏览器演示不代表后台数据。

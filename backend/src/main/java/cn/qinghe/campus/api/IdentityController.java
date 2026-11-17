@@ -10,9 +10,9 @@ import static cn.qinghe.campus.api.Security.*;
 
 @RestController @Validated
 public class IdentityController {
-    private final IdentityService service;private final AggregateCache cache;
-    public IdentityController(IdentityService service,AggregateCache cache){this.service=service;this.cache=cache;}
-    @GetMapping("/health") public Map<String,Object> health(){return Map.of("status","ok","scope","identity-and-orders-api","language","Java 21","database","MySQL 8.4","mock_login_enabled",service.mockEnabled);}
+    private final IdentityService service;private final AggregateCache cache;private final cn.qinghe.campus.business.BusinessDataset data;private final cn.qinghe.campus.business.BusinessBootstrap bootstrap;
+    public IdentityController(IdentityService service,AggregateCache cache,cn.qinghe.campus.business.BusinessDataset data,cn.qinghe.campus.business.BusinessBootstrap bootstrap){this.service=service;this.cache=cache;this.data=data;this.bootstrap=bootstrap;}
+    @GetMapping("/health") public org.springframework.http.ResponseEntity<Map<String,Object>> health(){return org.springframework.http.ResponseEntity.status(bootstrap.isReady()?200:503).body(Map.of("status",bootstrap.isReady()?"ok":"starting","scope","identity-and-orders-api","language","Java 21","database","MySQL 8.4","mock_login_enabled",service.isMockEnabled(),"data_mode",data.example?"example":"real","graph_nodes",data.graph.nodes.size()));}
     @PostMapping("/api/auth/mock-login") public Map<String,Object> login(@Valid @RequestBody Inputs.Login input){return service.login(input);}
     @PostMapping("/api/auth/logout") @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
     public void logout(HttpServletRequest request){service.logout(request.getHeader("Authorization").substring(7));}
@@ -33,6 +33,6 @@ public class IdentityController {
     @GetMapping("/api/admin/stats") public Map<String,Object> stats(){return service.stats();}
     @GetMapping("/api/admin/capabilities") public Map<String,Object> capabilities(){
         var caching=new LinkedHashMap<String,Object>();caching.put("configured_backend",cache.backend);caching.put("redis_available",cache.redisAvailable);caching.put("stats_ttl_seconds",cache.ttl);caching.put("authorization_cached",false);
-        return Map.of("student_verification",Map.of("campus",IdentityService.CAMPUS,"student_id_digits",14,"method","manual_review","school_sso_connected",false),"cache",caching,"privacy_numbers",Map.of("enabled",false,"provider","disabled","reason","未开通服务商号码资源，不返回假号码"),"stack",Map.of("language","Java 21","framework","Spring Boot","database","MySQL 8.4"));
+        return Map.of("orders",Map.of("enabled",true,"payment_provider","mock","data_mode",data.example?"example":"real","location_ttl_seconds",300,"stop_radius_m",80),"student_verification",Map.of("campus",IdentityService.CAMPUS,"student_id_digits",14,"method","manual_review","school_sso_connected",false),"cache",caching,"privacy_numbers",Map.of("enabled",false,"provider","disabled","reason","未开通服务商号码资源，不返回假号码"),"stack",Map.of("language","Java 21","framework","Spring Boot","database","MySQL 8.4"));
     }
 }

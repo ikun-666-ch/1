@@ -16,7 +16,8 @@ public class IdentityService implements ApplicationRunner {
     private final JdbcTemplate db;
     private final AggregateCache cache;
     private final String namespace;
-    public final boolean mockEnabled;
+    private final boolean mockEnabled;
+    public boolean isMockEnabled(){return mockEnabled;}
     private final String adminCode;
     private final int sessionTtl;
     public IdentityService(JdbcTemplate db,AggregateCache cache,@Value("${app.mock-login-enabled}") boolean mockEnabled,
@@ -112,7 +113,7 @@ public class IdentityService implements ApplicationRunner {
     }
     @Transactional(readOnly=true) public Map<String,Object> stats() {
         long revision=db.queryForObject("SELECT revision FROM cache_revisions WHERE id=1",Long.class);
-        String key="qinghe:"+namespace+":admin-stats:v1:"+revision;
+        String key="qinghe:"+namespace+":admin-stats:v2:"+revision;
         var value=cache.get(key);boolean hit=value!=null;
         if(value==null){
             value=new LinkedHashMap<>();value.put("users",db.queryForObject("SELECT COUNT(*) FROM users",Long.class));

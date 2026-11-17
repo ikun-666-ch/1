@@ -39,6 +39,8 @@ services:
       CACHE_TTL_SECONDS: 15
       MOCK_LOGIN_ENABLED: ${MOCK_LOGIN_ENABLED:-false}
       ADMIN_BOOTSTRAP_CODE: ${ADMIN_BOOTSTRAP_CODE:-}
+      APP_DATASET: ${APP_DATASET:-real}
+      ALLOW_EXAMPLE_DATA: ${ALLOW_EXAMPLE_DATA:-false}
     mem_limit: 768m
     ports:
       - "127.0.0.1:${HTTP_PORT:-8000}:8000"

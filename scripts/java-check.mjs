@@ -1,6 +1,7 @@
 /** Real MySQL/Redis integration checks, isolated temporary containers only. */
 import {spawn,spawnSync} from 'node:child_process';
 import {randomBytes} from 'node:crypto';
+import {isDeepStrictEqual} from 'node:util';
 const suffix=randomBytes(5).toString('hex');const mysql='qinghe-mysql-test-'+suffix,redis='qinghe-redis-test-'+suffix;
 const password=randomBytes(24).toString('hex');
 const env={...process.env,MYSQL_ROOT_PASSWORD:password,MYSQL_PASSWORD:password,MYSQL_PWD:password};
@@ -18,19 +19,60 @@ try{
   if(result.status!==0)throw Error('Java tests failed');
   if(process.env.CHECK_PACKAGED_JAR==='1'){
     run([mvn,'-q','-f','backend/pom.xml','-DskipTests','package'],{stdio:'inherit'});
-    const child=spawn(process.env.JAVA_BIN||'java',['-Xms128m','-Xmx384m','-XX:MaxMetaspaceSize=192m','-XX:ActiveProcessorCount=2','-jar','backend/target/campus-parcel-0.4.0.jar'],{env:{...env,PORT:'0',MYSQL_URL:`jdbc:mysql://127.0.0.1:${mysqlPort}/qinghe?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC`,MYSQL_USER:'qinghe',MYSQL_PASSWORD:password,CACHE_BACKEND:'redis',REDIS_URL:`redis://127.0.0.1:${redisPort}/0`,MOCK_LOGIN_ENABLED:'false',ADMIN_BOOTSTRAP_CODE:''},stdio:['ignore','pipe','pipe']});
-    let output='';child.stdout.on('data',b=>{output+=b;});child.stderr.on('data',b=>{output+=b;});
+    async function launch(database,mode,mock=false,adminCode=''){
+      const child=spawn(process.env.JAVA_BIN||'java',['-Xms128m','-Xmx384m','-XX:MaxMetaspaceSize=192m','-XX:ActiveProcessorCount=2','-jar','backend/target/campus-parcel-0.4.0.jar'],{env:{...env,PORT:'0',MYSQL_URL:`jdbc:mysql://127.0.0.1:${mysqlPort}/${database}?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC`,MYSQL_USER:'qinghe',MYSQL_PASSWORD:password,CACHE_BACKEND:'redis',REDIS_URL:`redis://127.0.0.1:${redisPort}/0`,MOCK_LOGIN_ENABLED:String(mock),ADMIN_BOOTSTRAP_CODE:adminCode,APP_DATASET:mode,ALLOW_EXAMPLE_DATA:String(mode==='example')},stdio:['ignore','pipe','pipe']});
+      let output='';child.stdout.on('data',b=>{output+=b;});child.stderr.on('data',b=>{output+=b;});
+      async function stop(){if(child.exitCode!==null)return;child.kill();await new Promise(resolve=>{const timer=setTimeout(()=>{child.kill('SIGKILL');resolve();},5000);child.once('close',()=>{clearTimeout(timer);resolve();});});}
+      try{
+        for(let i=0;i<60;i++){
+          if(child.exitCode!==null)throw Error('Packaged Java process exited: '+output.slice(-2500).replaceAll(password,'[redacted]'));
+          const port=output.match(/Tomcat started on port (\d+)/)?.[1];
+          if(port){const base='http://127.0.0.1:'+port;try{const health=await fetch(base+'/health');if(health.ok)return {base,stop};}catch{}}
+          await new Promise(r=>setTimeout(r,1000));
+        }
+        throw Error('Packaged Java readiness timeout');
+      }catch(error){await stop();throw error;}
+    }
+    async function request(base,path,{token,body,method='GET',key,status=200}={}){
+      const response=await fetch(base+path,{method,headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{}),...(key?{'Idempotency-Key':key}:{})},...(body?{body:JSON.stringify(body)}:{})});
+      if(response.status!==status)throw Error(`Packaged API ${method} ${path}: expected ${status}, received ${response.status}`);
+      return response.json();
+    }
+    for(const database of ['qinghe_runtime_check','qinghe_restart_check'])run(['docker','exec','--env','MYSQL_PWD',mysql,'mysql','-uroot','-e',`CREATE DATABASE ${database}; GRANT ALL ON ${database}.* TO 'qinghe'@'%';`]);
+    let runtime=await launch('qinghe_runtime_check','real');
     try{
-      let port;
-      for(let i=0;i<60;i++){port=output.match(/Tomcat started on port (\d+)/)?.[1];if(port)break;if(child.exitCode!==null)throw Error('Packaged Java process exited: '+output.slice(-3000).replaceAll(password,'[redacted]'));await new Promise(r=>setTimeout(r,1000));}
-      if(!port)throw Error('Packaged Java readiness timeout');
-      const base='http://127.0.0.1:'+port;
-      const health=await (await fetch(base+'/health')).json();if(health.database!=='MySQL 8.4'||health.language!=='Java 21')throw Error('Wrong runtime stack');
-      if(!(await (await fetch(base+'/')).text()).includes('青禾速递'))throw Error('Packaged frontend unavailable');
-      const spec=await (await fetch(base+'/v3/api-docs')).json();if(!spec.components.securitySchemes.bearerAuth)throw Error('OpenAPI bearer scheme absent');
-      if((await fetch(base+'/api/me')).status!==401)throw Error('Private API accepted anonymous request');
-      if((await fetch(base+'/api/auth/mock-login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'not-a-real-code'})})).status!==503)throw Error('Mock login unexpectedly enabled');
-      console.log('Packaged JAR verified: MySQL health, frontend, OpenAPI, permissions and disabled mock login.');
-    }finally{child.kill();await new Promise(r=>{const timer=setTimeout(()=>{child.kill('SIGKILL');r();},5000);child.once('close',()=>{clearTimeout(timer);r();});});}
+      const health=await request(runtime.base,'/health');if(health.database!=='MySQL 8.4'||health.language!=='Java 21'||health.data_mode!=='real'||health.graph_nodes<300)throw Error('Wrong packaged runtime or campus graph');
+      if(!(await (await fetch(runtime.base+'/')).text()).includes('青禾速递'))throw Error('Packaged frontend unavailable');
+      const spec=await request(runtime.base,'/v3/api-docs');if(!spec.components.securitySchemes.bearerAuth||!spec.paths['/api/orders/{id}/pickup'])throw Error('Order API schema absent');
+      await request(runtime.base,'/api/me',{status:401});await request(runtime.base,'/api/auth/mock-login',{method:'POST',body:{code:'not-a-real-code'},status:503});
+      console.log('Packaged JAR verified with default real map, disabled mock login, frontend and protected order APIs.');
+    }finally{await runtime.stop();}
+    const bootstrap='packaged-'+randomBytes(16).toString('hex');
+    runtime=await launch('qinghe_restart_check','example',true,bootstrap);
+    let owner,rider,orderId,routeBefore;
+    try{
+      const call=(path,options)=>request(runtime.base,path,options);
+      const login=async code=>(await call('/api/auth/mock-login',{method:'POST',body:{code}})).access_token;
+      owner=await login('packaged-owner-0001');rider=await login('packaged-rider-0001');const admin=await login(bootstrap);
+      const application=await call('/api/courier-applications',{method:'POST',token:rider,status:201,body:{student_id:'00000000000009',full_name:'示例同学',college:'示例学院',evidence_type:'enrollment_record',evidence_reference:'packaged-test-evidence'}});
+      await call('/api/admin/courier-applications/'+application.id+'/review',{method:'POST',token:admin,body:{decision:'approved',expected_version:application.version,campus_student_verified:true}});
+      await call('/api/couriers/me/location',{method:'POST',token:rider,body:{longitude:120.004,latitude:30.002,sequence:1}});
+      await call('/api/couriers/me/availability',{method:'POST',token:rider,body:{online:true}});
+      const order=await call('/api/orders',{method:'POST',token:owner,key:'packaged-order-0001',status:201,body:{pickup_poi_id:'P1',delivery_poi_id:'D1'}});orderId=order.id;
+      const paid=await call('/api/orders/'+orderId+'/mock-pay',{method:'POST',token:owner});if(paid.status!=='accepted'||!paid.example)throw Error('Packaged dispatch or example labeling failed');
+      routeBefore=await call('/api/couriers/me/route',{token:rider});
+    }finally{await runtime.stop();}
+    runtime=await launch('qinghe_restart_check','example');
+    try{
+      const call=(path,options)=>request(runtime.base,path,options);
+      const after=await call('/api/couriers/me/route',{token:rider});
+      for(const field of ['stops','coordinates','route_version','total_distance_m'])if(!isDeepStrictEqual(after[field],routeBefore[field]))throw Error('Restart changed persisted route field '+field);
+      await call('/api/orders/'+orderId+'/mock-pay',{method:'POST',token:owner});
+      for(const action of ['pickup','start-delivery'])await call('/api/orders/'+orderId+'/'+action,{method:'POST',token:rider});
+      await call('/api/couriers/me/location',{method:'POST',token:rider,body:{longitude:120.001,latitude:30.004,sequence:2}});
+      await call('/api/orders/'+orderId+'/deliver',{method:'POST',token:rider});
+      const completed=await call('/api/orders/'+orderId+'/confirm',{method:'POST',token:owner});if(completed.status!=='completed')throw Error('Packaged lifecycle incomplete');
+      console.log('Packaged JAR verified across process restart: persisted sessions, order, route, mock payment and complete delivery lifecycle.');
+    }finally{await runtime.stop();}
   }
 }finally{for(const name of [mysql,redis])run(['docker','rm','-f','-v',name],{allow:true});}
