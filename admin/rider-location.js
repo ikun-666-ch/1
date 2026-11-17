@@ -4,7 +4,7 @@ const errors={1:'定位权限被拒绝，请在手机设置中允许位置权限
 export class RiderLocation {
   constructor({win=window,api,onError=()=>{},canUpload=()=>true,now=()=>Date.now()}={}){
     this.win=win;this.api=api;this.onError=onError;this.canUpload=canUpload;this.now=now;
-    this.generation=0;this.watch=null;this.flight=null;this.lastAttempt=0;
+    this.generation=0;this.watch=null;this.heartbeat=null;this.flight=null;this.lastAttempt=0;
   }
   supported(){
     if(this.win.isSecureContext===false&&!['localhost','127.0.0.1','[::1]'].includes(this.win.location.hostname))throw new ApiError(0,'手机定位需要 HTTPS，请使用安全的服务地址');
@@ -60,7 +60,12 @@ export class RiderLocation {
       if(generation!==this.generation||this.win.document.visibilityState==='hidden'||!this.canUpload()||this.flight||this.now()-this.lastAttempt<20000)return;
       try{const point=this.point(p);this.upload(point,generation).catch(e=>{if(generation===this.generation)this.onError(e.message);});}
       catch(e){this.onError(e.message);}
-    },e=>{if(generation===this.generation)this.onError(errors[e.code]||'定位中断，请重新开启定位');},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+    },e=>{if(generation===this.generation){if(e.code===1)this.stop();this.onError(errors[e.code]||'定位中断，请重新开启定位');}},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+    // A stationary phone may not emit watch callbacks. Request a genuinely new observation.
+    this.heartbeat=this.win.setInterval?.(()=>{
+      if(generation!==this.generation||this.win.document.visibilityState==='hidden'||!this.canUpload()||this.flight||this.now()-this.lastAttempt<20000)return;
+      this.sample().catch(error=>{if(generation===this.generation)this.onError(error.message);});
+    },60000)??null;
   }
-  stop(){this.generation++;if(this.watch!==null)this.win.navigator.geolocation?.clearWatch(this.watch);this.watch=null;}
+  stop(){this.generation++;if(this.watch!==null)this.win.navigator.geolocation?.clearWatch(this.watch);this.watch=null;if(this.heartbeat!==null)this.win.clearInterval?.(this.heartbeat);this.heartbeat=null;}
 }

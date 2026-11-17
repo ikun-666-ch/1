@@ -62,7 +62,7 @@ try{
       const paid=await call('/api/orders/'+orderId+'/mock-pay',{method:'POST',token:owner});if(paid.status!=='accepted'||!paid.example)throw Error('Packaged dispatch or example labeling failed');
       routeBefore=await call('/api/couriers/me/route',{token:rider});
     }finally{await runtime.stop();}
-    runtime=await launch('qinghe_restart_check','example');
+    runtime=await launch('qinghe_restart_check','example',true,bootstrap);
     try{
       const call=(path,options)=>request(runtime.base,path,options);
       const after=await call('/api/couriers/me/route',{token:rider});
@@ -73,6 +73,9 @@ try{
       await call('/api/orders/'+orderId+'/deliver',{method:'POST',token:rider});
       const completed=await call('/api/orders/'+orderId+'/confirm',{method:'POST',token:owner});if(completed.status!=='completed')throw Error('Packaged lifecycle incomplete');
       console.log('Packaged JAR verified across process restart: persisted sessions, order, route, mock payment and complete delivery lifecycle.');
+      const riderUI=run(['node','scripts/check-mobile-rider.mjs'],{allow:true,input:JSON.stringify({base:runtime.base,admin,owner,existingRider:rider})});
+      if(riderUI.status!==0)throw Error('Mobile rider DOM check failed: '+riderUI.stdout+riderUI.stderr);
+      console.log(riderUI.stdout.trim());
       const ui=run(['node','scripts/check-live-admin.mjs'],{allow:true,input:JSON.stringify({base:runtime.base,admin,owner})});
       if(ui.status!==0)throw Error('Packaged administrator DOM check failed: '+ui.stdout+ui.stderr);
       console.log(ui.stdout.trim());

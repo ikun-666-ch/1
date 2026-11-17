@@ -97,7 +97,7 @@ test('a double tap on stop confirmation cannot produce duplicate requests',async
 });
 test('read-only phone demo never requests GPS or mutates business APIs',async()=>{
   const demo={user:{id:'DEMO',display_name:'示例同学',campus_student_verified:true},snapshot:{profile:{online:true,location_at:null,location_sequence:-1},tasks:[baseTask],route,capacity:5,carried_count:0,location_stale:true},graph:{features:[{geometry:{type:'LineString',coordinates:route.coordinates}}]}};
-  const c=await setup({demo});c.$('[data-r-action="prepare-stop"]').click();assert.ok(c.$('#rider-toast').textContent.includes('只读手机示例'));assert.equal(c.calls.length,0);assert.equal(c.gps.requested,0);
+  const c=await setup({demo});c.$('[data-r-action="prepare-stop"]').click();assert.ok(c.$('#rider-toast').textContent.includes('只读手机示例'));assert.equal(c.calls.length,0);assert.equal(c.gps.requested,0);c.$('[data-r-page="me"]').click();assert.ok(c.text().includes('虚构认证状态'));
 });
 test('rider and administrator credentials are isolated in the same tab',async()=>{
   const c=await setup({verified:false,authenticated:false});c.win.sessionStorage.setItem('qinghe-admin-session-v1','admin-session-retained');

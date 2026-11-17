@@ -38,6 +38,8 @@ java -Xms128m -Xmx384m -jar backend/target/campus-parcel-0.4.0.jar
 | POST `/api/orders/{id}/reviews` | 完成订单的双方；score 1至5，comment可选500字，双方各一次 |
 | POST `/api/couriers/me/location` | 认证骑手；longitude、latitude、递增整数sequence，WGS84 |
 | POST `/api/couriers/me/availability` | 认证骑手；`{ "online": true/false }`；上线前先上报位置 |
+| GET `/api/couriers/me/dashboard` | 认证骑手本人；同一数据库快照的任务、路线、位置和容量 |
+| GET `/api/couriers/me/history?status=all&limit=10&offset=0` | 认证骑手本人；待确认/已完成历史与本人评价状态 |
 | GET `/api/couriers/me/tasks` | 认证骑手自己的未送达任务，含取件码 |
 | GET `/api/couriers/me/route?coordinate_system=wgs84` | 认证骑手；停靠顺序、分段米数/时间、累计ETA、完整道路坐标与版本 |
 | GET `/api/pois?coordinate_system=wgs84` | 登录用户；点位、启用状态、来源、版本；也支持gcj02 |
@@ -90,3 +92,5 @@ java -Xms128m -Xmx384m -jar backend/target/campus-parcel-0.4.0.jar
 - Java服务根地址的管理端已经完成同源API联调；静态预览与显式demo仍独立使用浏览器示例。真实微信、支付、隐私号码、原始证件上传和小程序尚未接入。
 
 管理页面登录、部署模式、响应式与会话策略见 [admin-web.md](admin-web.md)。管理员停用账号不删除历史订单；未取件任务释放，持有包裹的骑手拒绝停用，恢复账号后需骑手自行上线。账号停用会立即阻止已有会话访问，恢复后尚未到期的既有会话可再次使用。
+
+手机骑手页面已接入上述业务，入口 `/rider.html`。定位、任务顺序、个人会话与后台运行限制见 [rider-web.md](rider-web.md)。
