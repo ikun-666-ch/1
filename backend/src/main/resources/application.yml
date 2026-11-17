@@ -1,0 +1,36 @@
+server:
+  port: ${PORT:8000}
+  tomcat:
+    threads:
+      max: 24
+      min-spare: 2
+spring:
+  datasource:
+    url: ${MYSQL_URL:jdbc:mysql://127.0.0.1:3306/qinghe?serverTimezone=UTC&characterEncoding=UTF-8}
+    username: ${MYSQL_USER:qinghe}
+    password: ${MYSQL_PASSWORD:}
+    hikari:
+      maximum-pool-size: 4
+      minimum-idle: 1
+      connection-timeout: 5000
+  flyway:
+    enabled: true
+  data:
+    redis:
+      url: ${REDIS_URL:redis://127.0.0.1:6379/0}
+      connect-timeout: 200ms
+      timeout: 300ms
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    deserialization:
+      fail-on-unknown-properties: true
+app:
+  mock-login-enabled: ${MOCK_LOGIN_ENABLED:false}
+  admin-bootstrap-code: ${ADMIN_BOOTSTRAP_CODE:}
+  session-ttl-seconds: ${SESSION_TTL_SECONDS:43200}
+  cache-backend: ${CACHE_BACKEND:memory}
+  cache-ttl-seconds: ${CACHE_TTL_SECONDS:15}
+  privacy-number-provider: disabled
+springdoc:
+  swagger-ui:
+    path: /docs

@@ -1,0 +1,20 @@
+package cn.qinghe.campus.api;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import java.util.Map;
+
+public class ApiException extends RuntimeException {
+    public final int status;
+    public ApiException(int status,String message) { super(message);this.status=status; }
+    @RestControllerAdvice public static class Advice {
+        @ExceptionHandler(ApiException.class) ResponseEntity<?> api(ApiException e) {
+            return ResponseEntity.status(e.status).body(Map.of("detail",e.getMessage()));
+        }
+        @ExceptionHandler({MethodArgumentNotValidException.class,HttpMessageNotReadableException.class,jakarta.validation.ConstraintViolationException.class,org.springframework.web.method.annotation.HandlerMethodValidationException.class,org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class})
+        ResponseEntity<?> validation(Exception e) { return ResponseEntity.unprocessableEntity().body(Map.of("detail","输入格式错误：学号须为14位数字字符串，请检查必填字段")); }
+    }
+}

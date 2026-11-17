@@ -14,3 +14,4 @@ data/osm_cache/
 data/*.db
 data/*.db-shm
 data/*.db-wal
+backend/target/
