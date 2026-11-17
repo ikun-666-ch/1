@@ -28,3 +28,11 @@ simulation:
   arrival_rate_per_minute: 1.0
   seed: 42
 campus_name: 西安欧亚学院
+
+# Descriptive modeling assumptions; the planner currently has no building-entry permission filter.
+# This does not verify building names, entrance coordinates, or create indoor road geometry.
+campus_assumptions:
+  students_may_enter_all_buildings: true
+  basis: user_instruction
+  routing_destination: verified_building_entrance
+  indoor_path_data_available: false
