@@ -1,0 +1,65 @@
+/** Same-origin API only. Sessions stay in this tab; no demo business data is read. */
+const SESSION_KEY = 'qinghe-admin-session-v1';
+export class ApiError extends Error {
+  constructor(status, message) { super(message); this.name = 'ApiError'; this.status = status; }
+}
+export class ApiClient {
+  constructor({fetcher = globalThis.fetch.bind(globalThis), storage = globalThis.sessionStorage, onExpired = () => {}} = {}) {
+    this.fetcher = fetcher; this.storage = storage; this.onExpired = onExpired;
+    try { this.token = storage?.getItem(SESSION_KEY) || ''; } catch { this.token = ''; }
+  }
+  setToken(token, persist = true) {
+    this.token = token || '';
+    if (persist) try { this.token ? this.storage?.setItem(SESSION_KEY, this.token) : this.storage?.removeItem(SESSION_KEY); } catch { /* Memory-only session if storage is unavailable. */ }
+  }
+  async request(path, {method = 'GET', body, signal, auth = true} = {}) {
+    if (!(path === '/health' || path.startsWith('/api/')) || path.includes('\\') || path.includes('#')) throw new Error('仅允许同源业务接口');
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    const cancel = () => controller.abort();
+    if (signal?.aborted) cancel(); else signal?.addEventListener('abort', cancel, {once:true});
+    try {
+      const response = await this.fetcher(path, {
+        method, credentials:'same-origin', cache:'no-store', signal:controller.signal,
+        headers:{Accept:'application/json', ...(body === undefined ? {} : {'Content-Type':'application/json'}), ...(auth && this.token ? {Authorization:'Bearer ' + this.token} : {})},
+        ...(body === undefined ? {} : {body:JSON.stringify(body)})
+      });
+      if (response.status === 401 && auth) { this.setToken(''); this.onExpired(); }
+      const raw = await response.text();
+      let value;
+      try { value = raw ? JSON.parse(raw) : {}; } catch { throw new ApiError(response.ok ? 502 : response.status, '后台返回了非 JSON 响应，请检查服务地址'); }
+      if (!response.ok) {
+        throw new ApiError(response.status, typeof value.detail === 'string' ? value.detail : '请求失败（HTTP ' + response.status + '）');
+      }
+      return value;
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      if (controller.signal.aborted) throw new ApiError(0, signal?.aborted ? '请求已取消' : '后台响应超时，请重试');
+      throw new ApiError(0, '无法连接后台，请检查服务后重试');
+    } finally {
+      clearTimeout(timer); signal?.removeEventListener('abort', cancel);
+    }
+  }
+  async me() {
+    const user = await this.request('/api/me');
+    if (!user.roles?.includes('admin')) throw new ApiError(403, '当前账号没有管理员权限');
+    return user;
+  }
+  async login(code) {
+    const session = await this.request('/api/auth/mock-login', {method:'POST', body:{code}, auth:false});
+    if (typeof session.access_token !== 'string') throw new ApiError(502, '后台没有返回有效会话');
+    this.setToken(session.access_token, false);
+    try { const user = await this.me(); this.setToken(session.access_token); return user; }
+    catch (error) { await this.logout(); throw error; }
+  }
+  async logout() {
+    try { if (this.token) await this.request('/api/auth/logout', {method:'POST'}); return true; }
+    catch { return false; }
+    finally { this.setToken(''); }
+  }
+}
+export function queryString(values) {
+  const params = new URLSearchParams();
+  for (const [key,value] of Object.entries(values)) if (value !== '' && value !== undefined && value !== null) params.set(key, String(value));
+  return params.toString();
+}
