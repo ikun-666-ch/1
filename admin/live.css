@@ -7,3 +7,5 @@
 @media(max-width:430px){.live .live-form-two{grid-template-columns:1fr}.live .live-pagination{flex-wrap:wrap}.live-pagination>span{flex-basis:100%;margin-bottom:6px}.live .stat-number{font-size:25px}.live .live-welcome .banner-content h2{font-size:19px}.live-card-heading{gap:8px}.live .live-card-heading>span{font-size:11px}.live-status-list{padding:4px 16px 20px}.live-status-list>div{grid-template-columns:95px 20px 1fr;gap:8px}.live .live-connection{max-width:115px;overflow:hidden;text-overflow:ellipsis}}
 
 .live .sidebar{overflow-y:auto}.live .sidebar-bottom{margin-top:24px}
+
+@media(max-width:430px){.top-actions .rider-link{font-size:9px;padding:6px!important}.top-actions:has(.rider-link) .notification{display:none}}

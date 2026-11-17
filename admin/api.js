@@ -4,16 +4,17 @@ export class ApiError extends Error {
   constructor(status, message) { super(message); this.name = 'ApiError'; this.status = status; }
 }
 export class ApiClient {
-  constructor({fetcher = globalThis.fetch.bind(globalThis), storage = globalThis.sessionStorage, onExpired = () => {}} = {}) {
-    this.fetcher = fetcher; this.storage = storage; this.onExpired = onExpired;
-    try { this.token = storage?.getItem(SESSION_KEY) || ''; } catch { this.token = ''; }
+  constructor({fetcher = globalThis.fetch.bind(globalThis), storage = globalThis.sessionStorage, sessionKey = SESSION_KEY, requiredRole = 'admin', onExpired = () => {}} = {}) {
+    this.fetcher = fetcher; this.storage = storage; this.sessionKey = sessionKey; this.requiredRole = requiredRole; this.onExpired = onExpired;
+    try { this.token = storage?.getItem(this.sessionKey) || ''; } catch { this.token = ''; }
   }
   setToken(token, persist = true) {
     this.token = token || '';
-    if (persist) try { this.token ? this.storage?.setItem(SESSION_KEY, this.token) : this.storage?.removeItem(SESSION_KEY); } catch { /* Memory-only session if storage is unavailable. */ }
+    if (persist) try { this.token ? this.storage?.setItem(this.sessionKey, this.token) : this.storage?.removeItem(this.sessionKey); } catch { /* Memory-only session if storage is unavailable. */ }
   }
   async request(path, {method = 'GET', body, signal, auth = true} = {}) {
     if (!(path === '/health' || path.startsWith('/api/')) || path.includes('\\') || path.includes('#')) throw new Error('仅允许同源业务接口');
+    const requestToken = auth ? this.token : '';
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
     const cancel = () => controller.abort();
@@ -21,10 +22,10 @@ export class ApiClient {
     try {
       const response = await this.fetcher(path, {
         method, credentials:'same-origin', cache:'no-store', signal:controller.signal,
-        headers:{Accept:'application/json', ...(body === undefined ? {} : {'Content-Type':'application/json'}), ...(auth && this.token ? {Authorization:'Bearer ' + this.token} : {})},
+        headers:{Accept:'application/json', ...(body === undefined ? {} : {'Content-Type':'application/json'}), ...(auth && requestToken ? {Authorization:'Bearer ' + requestToken} : {})},
         ...(body === undefined ? {} : {body:JSON.stringify(body)})
       });
-      if (response.status === 401 && auth) { this.setToken(''); this.onExpired(); }
+      if (response.status === 401 && auth && this.token === requestToken) { this.setToken(''); this.onExpired(); }
       const raw = await response.text();
       let value;
       try { value = raw ? JSON.parse(raw) : {}; } catch { throw new ApiError(response.ok ? 502 : response.status, '后台返回了非 JSON 响应，请检查服务地址'); }
@@ -42,7 +43,7 @@ export class ApiClient {
   }
   async me() {
     const user = await this.request('/api/me');
-    if (!user.roles?.includes('admin')) throw new ApiError(403, '当前账号没有管理员权限');
+    if (this.requiredRole && !user.roles?.includes(this.requiredRole)) throw new ApiError(403, '当前账号没有管理员权限');
     return user;
   }
   async login(code) {

@@ -50,3 +50,7 @@ test('static build marker explicitly selects demo without probing an absent back
   await boot({win,fetcher:async()=>{requests++;throw Error('no backend');},demo:async()=>demos++,live:()=>assert.fail('unexpected live mode')});
   assert.equal(demos,1);assert.equal(requests,0);
 });
+test('a late 401 from an old session cannot erase a newly authenticated session',async()=>{
+  let release,expired=0;const s=storage();const api=new ApiClient({storage:s,onExpired:()=>expired++,fetcher:()=>new Promise(resolve=>{release=resolve;})});
+  api.setToken('old-session');const pending=api.request('/api/me');api.setToken('new-session');release(response({detail:'old expired'},401));await assert.rejects(pending,error=>error.status===401);assert.equal(api.token,'new-session');assert.equal(expired,0);
+});
