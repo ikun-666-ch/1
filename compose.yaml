@@ -1,0 +1,33 @@
+services:
+  redis:
+    image: redis:7-alpine
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set a random URL-safe REDIS_PASSWORD}
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD}"]
+    # No host port: only the backend in this Compose network can reach Redis.
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$REDIS_PASSWORD redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 2s
+      retries: 10
+    restart: unless-stopped
+  backend:
+    build: .
+    environment:
+      DATABASE_URL: sqlite:////app/data/application.db
+      CACHE_BACKEND: redis
+      REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379/0
+      CACHE_TTL_SECONDS: 15
+      MOCK_LOGIN_ENABLED: ${MOCK_LOGIN_ENABLED:-false}
+      ADMIN_BOOTSTRAP_CODE: ${ADMIN_BOOTSTRAP_CODE:-}
+      PRIVACY_NUMBER_PROVIDER: disabled
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - backend-data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  backend-data:

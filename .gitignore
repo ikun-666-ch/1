@@ -10,3 +10,7 @@ __pycache__/
 *.egg-info/
 data/cache/
 data/osm_cache/
+!.env.example
+data/*.db
+data/*.db-shm
+data/*.db-wal
