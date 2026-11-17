@@ -1,0 +1,1623 @@
+{
+  "schema_version": 1,
+  "campus": "西安欧亚学院",
+  "researched_on": "2026-11-17",
+  "completeness": "partial_official_inventory_not_a_current_asset_register",
+  "purpose": "楼宇名称与来源核对清单；暂不作为配送POI输入",
+  "sources": [
+    {
+      "id": "map2024",
+      "title": "2024新生入学指南，第8页校园平面图",
+      "url": "https://www.eurasia.edu/2024ruxuezhinan.pdf",
+      "published_on": null,
+      "checked_on": "2026-11-17",
+      "evidence_method": "downloaded_pdf_page_visually_reviewed",
+      "retrieved_sha256": "d2e14d503a33f326d0ea609a1f43db35595d094384b76b0108b2d53a21eda5eb",
+      "retrieval_url": "http://www.eurasia.edu/2024ruxuezhinan.pdf"
+    },
+    {
+      "id": "teaching",
+      "title": "校方教学设施目录",
+      "url": "https://www.eurasia.edu/xysh/ssfw/jxss.htm",
+      "published_on": null,
+      "checked_on": "2026-11-17",
+      "evidence_method": "direct_official_html",
+      "retrieved_sha256": "c9031998ace94532735cd44a54fad5b6748ae834ee61b136b03cb91bace056c5",
+      "retrieval_url": "http://www.eurasia.edu/xysh/ssfw/jxss.htm"
+    },
+    {
+      "id": "teaching2",
+      "title": "校方教学设施目录：琴岛",
+      "url": "https://www.eurasia.edu/xysh/ssfw/jxss/1.htm",
+      "published_on": null,
+      "checked_on": "2026-11-17",
+      "evidence_method": "direct_official_html",
+      "retrieved_sha256": "7f0bfc451993c53adf4763ac487d99d33ce02892fa68e9d33b39c05d5cfc300b",
+      "retrieval_url": "http://www.eurasia.edu/xysh/ssfw/jxss/1.htm"
+    },
+    {
+      "id": "south",
+      "title": "校方南abcd座介绍",
+      "url": "https://www.eurasia.edu/info/1481/15961.htm",
+      "published_on": null,
+      "checked_on": "2026-11-17",
+      "evidence_method": "official_search_index"
+    },
+    {
+      "id": "living",
+      "title": "校方生活设施：春山里、图书馆、行政中心、大学生活动中心",
+      "url": "https://www.eurasia.edu/xysh/ssfw/shss.htm",
+      "published_on": null,
+      "checked_on": "2026-11-17",
+      "evidence_method": "direct_official_html",
+      "retrieved_sha256": "28a157255be684649c6ba48bb7eeb1e97c32dfe0337890568f87b9b3917a07a2",
+      "retrieval_url": "http://www.eurasia.edu/xysh/ssfw/shss.htm"
+    },
+    {
+      "id": "living2",
+      "title": "校方生活设施：宿舍、学生客厅、虹桥",
+      "url": "https://www.eurasia.edu/xysh/ssfw/shss/2.htm",
+      "published_on": null,
+      "checked_on": "2026-11-17",
+      "evidence_method": "direct_official_html",
+      "retrieved_sha256": "83cbd42a945ea2cab9793a1559a1a53f53d868d0e841afb508baa1b0a0834f90",
+      "retrieval_url": "http://www.eurasia.edu/xysh/ssfw/shss/2.htm"
+    },
+    {
+      "id": "living3",
+      "title": "校方生活设施：金桥餐厅、亦悠酒店",
+      "url": "https://www.eurasia.edu/xysh/ssfw/shss/1.htm",
+      "published_on": null,
+      "checked_on": "2026-11-17",
+      "evidence_method": "direct_official_html",
+      "retrieved_sha256": "05746c830891bdf32b34021e36947f017400371089019a6ab6313473c2008657",
+      "retrieval_url": "http://www.eurasia.edu/xysh/ssfw/shss/1.htm"
+    },
+    {
+      "id": "sports",
+      "title": "校方体育设施：和光文体中心",
+      "url": "https://www.eurasia.edu/xysh/ssfw/tyss.htm",
+      "published_on": null,
+      "checked_on": "2026-11-17",
+      "evidence_method": "direct_official_html",
+      "retrieved_sha256": "81b6c434d448faed086600b525509e4b4e2be29d7b45f0eff09b5a6b9574f24e",
+      "retrieval_url": "http://www.eurasia.edu/xysh/ssfw/tyss.htm"
+    },
+    {
+      "id": "refresh2026",
+      "title": "2026暑期校园改造公告",
+      "url": "https://www.eurasia.edu/info/10482/207433.htm",
+      "published_on": "2026-08-28",
+      "checked_on": "2026-11-17",
+      "evidence_method": "direct_official_html",
+      "retrieved_sha256": "516ab840ea6c974eea91038f1aed0f10935e49a9298bc0565b61b66d40fa9fc8",
+      "retrieval_url": "http://www.eurasia.edu/info/10482/207433.htm"
+    },
+    {
+      "id": "faq2026",
+      "title": "2026新生入学问答",
+      "url": "https://eaad.eurasia.edu/info/1053/12979.htm",
+      "published_on": "2026-08-07",
+      "checked_on": "2026-11-17",
+      "evidence_method": "direct_official_html",
+      "retrieved_sha256": "0ee2991813ef5f7f16270d4ab2dcb9c25fe43e875c1c1abf484c05caa134160f",
+      "retrieval_url": "http://eaad.eurasia.edu/info/1053/12979.htm"
+    },
+    {
+      "id": "arrival2026",
+      "title": "2026新生报到流程",
+      "url": "https://www.eurasia.edu/info/10482/207353.htm",
+      "published_on": null,
+      "checked_on": "2026-11-17",
+      "evidence_method": "official_search_index"
+    },
+    {
+      "id": "rain2026",
+      "title": "学校后勤大雨天气应急预案",
+      "url": "https://xxgk.eurasia.edu/info/1647/5419.htm",
+      "published_on": null,
+      "checked_on": "2026-11-17",
+      "evidence_method": "direct_official_html",
+      "retrieved_sha256": "f7fc92e5d7677d2dd6a5fba0ff8afaf611a71c465c0feb5f867cbe9b82f665b9",
+      "retrieval_url": "http://xxgk.eurasia.edu/info/1647/5419.htm"
+    },
+    {
+      "id": "museum",
+      "title": "设计博物馆展馆信息",
+      "url": "https://www.eurasia.edu/info/10932/82002.htm",
+      "published_on": null,
+      "checked_on": "2026-11-17",
+      "evidence_method": "direct_official_html",
+      "retrieved_sha256": "a6bf9db120210478ee0714354c38e7e1236173ba95b7b9196283ba2421ab568c",
+      "retrieval_url": "http://www.eurasia.edu/info/10932/82002.htm"
+    },
+    {
+      "id": "museum_location",
+      "title": "校方文化空间介绍：设计博物馆位于图书馆",
+      "url": "https://www.eurasia.edu/annibenlaideyangzishengzhang.pdf",
+      "published_on": null,
+      "checked_on": "2026-11-17",
+      "evidence_method": "official_search_index"
+    },
+    {
+      "id": "west_d_history",
+      "title": "2019—2020本科教学质量报告：西区d座改造施工图设计",
+      "url": "https://xxgk.eurasia.edu/pdf/xianouyaxueyuan2019-2020xuenianbenkejiaoxuezhiliangbaogao.pdf",
+      "published_on": null,
+      "checked_on": "2026-11-17",
+      "evidence_method": "official_search_index"
+    },
+    {
+      "id": "vocation_spaces",
+      "title": "职业教育学院教学空间展示",
+      "url": "https://gzxy.eurasia.edu/xygk1/jxkj.htm",
+      "published_on": null,
+      "checked_on": "2026-11-17",
+      "evidence_method": "official_search_index"
+    }
+  ],
+  "complexes": [
+    {
+      "id": "CS-COMPLEX",
+      "name": "春山里国际中心",
+      "aliases": [
+        "春山里",
+        "西区学生服务中心（2024旧图项目名）"
+      ],
+      "source_ids": [
+        "living",
+        "map2024"
+      ],
+      "note": "建筑群包含春上、山南两座学生公寓和公共裙房，不能再加算成第三栋公寓。"
+    }
+  ],
+  "records": [
+    {
+      "id": "DORM-N01",
+      "name": "北区1号公寓楼",
+      "aliases": [
+        "北区1号楼"
+      ],
+      "category": "dormitory",
+      "zone": "北区",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "mentioned_in_2026_official_material",
+      "source_ids": [
+        "map2024",
+        "living2",
+        "faq2026",
+        "refresh2026"
+      ],
+      "location_description": "编号按2024校方平面图逐项目视核对；未核准入口坐标。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "DORM-N02",
+      "name": "北区2号公寓楼",
+      "aliases": [
+        "北区2号楼"
+      ],
+      "category": "dormitory",
+      "zone": "北区",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "mentioned_in_2026_official_material",
+      "source_ids": [
+        "map2024",
+        "living2",
+        "faq2026",
+        "refresh2026"
+      ],
+      "location_description": "编号按2024校方平面图逐项目视核对；未核准入口坐标。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "DORM-N03",
+      "name": "北区3号公寓楼",
+      "aliases": [
+        "北区3号楼"
+      ],
+      "category": "dormitory",
+      "zone": "北区",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "mentioned_in_2026_official_material",
+      "source_ids": [
+        "map2024",
+        "living2",
+        "faq2026",
+        "refresh2026"
+      ],
+      "location_description": "编号按2024校方平面图逐项目视核对；未核准入口坐标。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "DORM-N04",
+      "name": "北区4号公寓楼",
+      "aliases": [
+        "北区4号楼"
+      ],
+      "category": "dormitory",
+      "zone": "北区",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "mentioned_in_2026_official_material",
+      "source_ids": [
+        "map2024",
+        "living2",
+        "faq2026"
+      ],
+      "location_description": "编号按2024校方平面图逐项目视核对；未核准入口坐标。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "DORM-W01",
+      "name": "西区1号公寓楼",
+      "aliases": [
+        "西区1号楼"
+      ],
+      "category": "dormitory",
+      "zone": "西区",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "living2"
+      ],
+      "location_description": "编号按2024校方平面图逐项目视核对；未核准入口坐标。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "DORM-W02",
+      "name": "西区2号公寓楼",
+      "aliases": [
+        "西区2号楼"
+      ],
+      "category": "dormitory",
+      "zone": "西区",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "living2"
+      ],
+      "location_description": "编号按2024校方平面图逐项目视核对；未核准入口坐标。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "DORM-W03",
+      "name": "西区3号公寓楼",
+      "aliases": [
+        "西区3号楼"
+      ],
+      "category": "dormitory",
+      "zone": "西区",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "mentioned_in_2026_official_material",
+      "source_ids": [
+        "map2024",
+        "living2",
+        "faq2026",
+        "refresh2026"
+      ],
+      "location_description": "编号按2024校方平面图逐项目视核对；未核准入口坐标。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "DORM-W04",
+      "name": "西区4号公寓楼",
+      "aliases": [
+        "西区4号楼"
+      ],
+      "category": "dormitory",
+      "zone": "西区",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "living2"
+      ],
+      "location_description": "编号按2024校方平面图逐项目视核对；未核准入口坐标。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "DORM-W05",
+      "name": "西区5号公寓楼",
+      "aliases": [
+        "西区5号楼"
+      ],
+      "category": "dormitory",
+      "zone": "西区",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "living2"
+      ],
+      "location_description": "编号按2024校方平面图逐项目视核对；未核准入口坐标。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "DORM-W06",
+      "name": "西区6号公寓楼",
+      "aliases": [
+        "西区6号楼"
+      ],
+      "category": "dormitory",
+      "zone": "西区",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "mentioned_in_2026_official_material",
+      "source_ids": [
+        "map2024",
+        "living2",
+        "faq2026",
+        "refresh2026"
+      ],
+      "location_description": "编号按2024校方平面图逐项目视核对；未核准入口坐标。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "DORM-W07",
+      "name": "西区7号公寓楼",
+      "aliases": [
+        "西区7号楼"
+      ],
+      "category": "dormitory",
+      "zone": "西区",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "mentioned_in_2026_official_material",
+      "source_ids": [
+        "map2024",
+        "living2",
+        "faq2026",
+        "refresh2026"
+      ],
+      "location_description": "编号按2024校方平面图逐项目视核对；未核准入口坐标。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "DORM-W08",
+      "name": "西区8号公寓楼",
+      "aliases": [
+        "西区8号楼"
+      ],
+      "category": "dormitory",
+      "zone": "西区",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "living2"
+      ],
+      "location_description": "编号按2024校方平面图逐项目视核对；未核准入口坐标。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "DORM-W09",
+      "name": "西区9号公寓楼",
+      "aliases": [
+        "西区9号楼"
+      ],
+      "category": "dormitory",
+      "zone": "西区",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "living2"
+      ],
+      "location_description": "编号按2024校方平面图逐项目视核对；未核准入口坐标。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "DORM-W10",
+      "name": "西区10号公寓楼",
+      "aliases": [
+        "西区10号楼"
+      ],
+      "category": "dormitory",
+      "zone": "西区",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "living2"
+      ],
+      "location_description": "编号按2024校方平面图逐项目视核对；未核准入口坐标。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "DORM-S01",
+      "name": "南区1号公寓楼",
+      "aliases": [
+        "南区1号楼"
+      ],
+      "category": "dormitory",
+      "zone": "南区",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024"
+      ],
+      "location_description": "编号按2024校方平面图逐项目视核对；未核准入口坐标。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "DORM-S02",
+      "name": "南区2号公寓楼",
+      "aliases": [
+        "南区2号楼"
+      ],
+      "category": "dormitory",
+      "zone": "南区",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024"
+      ],
+      "location_description": "编号按2024校方平面图逐项目视核对；未核准入口坐标。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "DORM-S03",
+      "name": "南区3号公寓楼",
+      "aliases": [
+        "南区3号楼"
+      ],
+      "category": "dormitory",
+      "zone": "南区",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024"
+      ],
+      "location_description": "编号按2024校方平面图逐项目视核对；未核准入口坐标。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "DORM-S04",
+      "name": "南区4号公寓楼",
+      "aliases": [
+        "南区4号楼"
+      ],
+      "category": "dormitory",
+      "zone": "南区",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024"
+      ],
+      "location_description": "编号按2024校方平面图逐项目视核对；未核准入口坐标。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "DORM-S05",
+      "name": "南区5号公寓楼",
+      "aliases": [
+        "南区5号楼"
+      ],
+      "category": "dormitory",
+      "zone": "南区",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "mentioned_in_2026_official_material",
+      "source_ids": [
+        "map2024",
+        "faq2026"
+      ],
+      "location_description": "编号按2024校方平面图逐项目视核对；未核准入口坐标。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "CS-CHUNSHANG",
+      "name": "春上公寓",
+      "aliases": [],
+      "category": "dormitory",
+      "zone": "春山里",
+      "record_granularity": "building",
+      "parent_id": "CS-COMPLEX",
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "mentioned_in_2026_official_material",
+      "source_ids": [
+        "living",
+        "faq2026"
+      ],
+      "location_description": "春山里北塔，两座塔楼共享低层裙房。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "CS-SHANNAN",
+      "name": "山南公寓",
+      "aliases": [],
+      "category": "dormitory",
+      "zone": "春山里",
+      "record_granularity": "building",
+      "parent_id": "CS-COMPLEX",
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "mentioned_in_2026_official_material",
+      "source_ids": [
+        "living",
+        "faq2026"
+      ],
+      "location_description": "春山里南塔，两座塔楼共享低层裙房。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "TEACH-NA",
+      "name": "北区A座教学楼",
+      "aliases": [
+        "北A座"
+      ],
+      "category": "teaching",
+      "zone": "北区",
+      "record_granularity": "building_section",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "teaching"
+      ],
+      "location_description": "按分座记录；连体建筑的分座不等于独立建筑栋数。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "TEACH-NB",
+      "name": "北区B座教学楼",
+      "aliases": [
+        "北B座"
+      ],
+      "category": "teaching",
+      "zone": "北区",
+      "record_granularity": "building_section",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "teaching"
+      ],
+      "location_description": "按分座记录；连体建筑的分座不等于独立建筑栋数。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "TEACH-NC",
+      "name": "北区C座教学楼",
+      "aliases": [
+        "北C座"
+      ],
+      "category": "teaching",
+      "zone": "北区",
+      "record_granularity": "building_section",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "teaching"
+      ],
+      "location_description": "按分座记录；连体建筑的分座不等于独立建筑栋数。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "TEACH-ND",
+      "name": "北区D座教学楼",
+      "aliases": [
+        "北D座"
+      ],
+      "category": "teaching",
+      "zone": "北区",
+      "record_granularity": "building_section",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "teaching"
+      ],
+      "location_description": "按分座记录；连体建筑的分座不等于独立建筑栋数。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "TEACH-NE",
+      "name": "北区E座教学楼",
+      "aliases": [
+        "北E座"
+      ],
+      "category": "teaching",
+      "zone": "北区",
+      "record_granularity": "building_section",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "teaching"
+      ],
+      "location_description": "按分座记录；连体建筑的分座不等于独立建筑栋数。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "TEACH-SA",
+      "name": "南区A座教学楼",
+      "aliases": [
+        "南A座"
+      ],
+      "category": "teaching",
+      "zone": "南区",
+      "record_granularity": "building_section",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "teaching",
+        "south"
+      ],
+      "location_description": "按分座记录；连体建筑的分座不等于独立建筑栋数。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "TEACH-SB",
+      "name": "南区B座教学楼",
+      "aliases": [
+        "南B座"
+      ],
+      "category": "teaching",
+      "zone": "南区",
+      "record_granularity": "building_section",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "teaching",
+        "south"
+      ],
+      "location_description": "按分座记录；连体建筑的分座不等于独立建筑栋数。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "TEACH-SC",
+      "name": "南区C座教学楼",
+      "aliases": [
+        "南C座"
+      ],
+      "category": "teaching",
+      "zone": "南区",
+      "record_granularity": "building_section",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "teaching",
+        "south"
+      ],
+      "location_description": "按分座记录；连体建筑的分座不等于独立建筑栋数。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "TEACH-SD",
+      "name": "南区D座教学楼",
+      "aliases": [
+        "南D座"
+      ],
+      "category": "teaching",
+      "zone": "南区",
+      "record_granularity": "building_section",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "teaching",
+        "south"
+      ],
+      "location_description": "按分座记录；连体建筑的分座不等于独立建筑栋数。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "TEACH-WA",
+      "name": "西区A座教学楼",
+      "aliases": [
+        "西A座"
+      ],
+      "category": "teaching",
+      "zone": "西区",
+      "record_granularity": "building_section",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "teaching"
+      ],
+      "location_description": "按分座记录；连体建筑的分座不等于独立建筑栋数。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "TEACH-WB",
+      "name": "西区B座教学楼",
+      "aliases": [
+        "西B座"
+      ],
+      "category": "teaching",
+      "zone": "西区",
+      "record_granularity": "building_section",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "teaching"
+      ],
+      "location_description": "按分座记录；连体建筑的分座不等于独立建筑栋数。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "TEACH-WC",
+      "name": "西区C座教学楼",
+      "aliases": [
+        "西C座",
+        "原2号教学楼"
+      ],
+      "category": "teaching",
+      "zone": "西区",
+      "record_granularity": "building_section",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "teaching"
+      ],
+      "location_description": "按分座记录；连体建筑的分座不等于独立建筑栋数。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "LIBRARY",
+      "name": "图书馆",
+      "aliases": [],
+      "category": "library",
+      "zone": "校内中东部",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "living",
+        "rain2026"
+      ],
+      "location_description": "按校方平面图相对方位记录。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "ADMIN",
+      "name": "行政中心",
+      "aliases": [],
+      "category": "administration",
+      "zone": "校内东南部",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "living",
+        "rain2026"
+      ],
+      "location_description": "南区教学楼东侧。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "ACTIVITY",
+      "name": "大学生活动中心",
+      "aliases": [],
+      "category": "student_activity",
+      "zone": "校内东部",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "living",
+        "rain2026"
+      ],
+      "location_description": "校方目录确认的下沉式活动空间。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "MEDIA",
+      "name": "设计与媒体实验中心",
+      "aliases": [],
+      "category": "laboratory",
+      "zone": "南区",
+      "record_granularity": "facility",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "teaching"
+      ],
+      "location_description": "位于南区教学楼群；不预设独立建筑或独立入口。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "HONGQIAO",
+      "name": "虹桥学生中心",
+      "aliases": [
+        "原餐饮大厦"
+      ],
+      "category": "dining_and_learning",
+      "zone": "西区",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "living2",
+        "faq2026"
+      ],
+      "location_description": "校方确认由原餐饮大厦改造。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "JINQIAO",
+      "name": "金桥餐厅",
+      "aliases": [],
+      "category": "dining",
+      "zone": "南区",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "living3",
+        "faq2026"
+      ],
+      "location_description": "南区教学楼西侧。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "GYM",
+      "name": "体育馆",
+      "aliases": [],
+      "category": "sports",
+      "zone": "校内中西部",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "living2",
+        "rain2026"
+      ],
+      "location_description": "现有体育馆与和光文体中心分别记录。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "HEGUANG",
+      "name": "和光文体中心",
+      "aliases": [],
+      "category": "sports",
+      "zone": "西区",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "sports",
+        "faq2026"
+      ],
+      "location_description": "2025年10月落成；当前资料确认使用，不沿用2024图上在建标记。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "HEALTH",
+      "name": "健康服务中心（门诊楼）",
+      "aliases": [],
+      "category": "health",
+      "zone": "西区",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "faq2026",
+        "arrival2026"
+      ],
+      "location_description": "虹桥学生中心西侧，医疗服务在二、三层，菜鸟驿站在一层。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "HOTEL",
+      "name": "亦悠酒店",
+      "aliases": [],
+      "category": "hotel",
+      "zone": "南门附近",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "living3",
+        "rain2026"
+      ],
+      "location_description": "校方当前目录使用亦悠；旧图标宜优酒店，两名称同址/更名关系尚待最终核对。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "RECEPTION",
+      "name": "接待中心",
+      "aliases": [],
+      "category": "reception",
+      "zone": "南区",
+      "record_granularity": "building",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "rain2026"
+      ],
+      "location_description": "金桥餐厅西侧附近；精确建筑对应待核准。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "QINDAO",
+      "name": "琴岛",
+      "aliases": [],
+      "category": "teaching_complex",
+      "zone": "北区",
+      "record_granularity": "named_complex",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "teaching2"
+      ],
+      "location_description": "北E座以北的集装箱建筑群；作为一组命名建筑记录，不推断每组独立配送入口。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "LOUNGE-N1",
+      "name": "北区1号学生客厅",
+      "aliases": [],
+      "category": "shared_space_or_service_area",
+      "zone": "北区",
+      "record_granularity": "facility_or_area",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "living2",
+        "faq2026"
+      ],
+      "location_description": "北区1、2号公寓之间的连接公共空间。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "LOUNGE-N2",
+      "name": "北区2号学生客厅",
+      "aliases": [],
+      "category": "shared_space_or_service_area",
+      "zone": "北区",
+      "record_granularity": "facility_or_area",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "living2"
+      ],
+      "location_description": "北区3、4号公寓之间的连接公共空间。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "LOUNGE-S",
+      "name": "南区学生客厅",
+      "aliases": [],
+      "category": "shared_space_or_service_area",
+      "zone": "南区",
+      "record_granularity": "facility_or_area",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "living2"
+      ],
+      "location_description": "南区公寓围合区内的公共连廊，不另算公寓。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "STUDENT-HALL",
+      "name": "学生事务服务大厅",
+      "aliases": [],
+      "category": "shared_space_or_service_area",
+      "zone": "北区",
+      "record_granularity": "facility_or_area",
+      "parent_id": "LOUNGE-N1",
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "faq2026"
+      ],
+      "location_description": "北区1号客厅北侧；不另算独立楼栋。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "MOD",
+      "name": "设计博物馆",
+      "aliases": [],
+      "category": "shared_space_or_service_area",
+      "zone": "校内",
+      "record_granularity": "facility_or_area",
+      "parent_id": "LIBRARY",
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "museum",
+        "museum_location"
+      ],
+      "location_description": "公开校方资料将其定位在图书馆，不能另算一栋独立楼。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "CS-PODIUM",
+      "name": "春山里公共裙房",
+      "aliases": [],
+      "category": "shared_space_or_service_area",
+      "zone": "春山里",
+      "record_granularity": "facility_or_area",
+      "parent_id": "CS-COMPLEX",
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "living",
+        "faq2026"
+      ],
+      "location_description": "连接春上、山南的低层公共空间，不另算学生公寓。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "WUTONG",
+      "name": "梧桐街区",
+      "aliases": [],
+      "category": "shared_space_or_service_area",
+      "zone": "西区",
+      "record_granularity": "facility_or_area",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "map2024",
+        "faq2026",
+        "rain2026"
+      ],
+      "location_description": "西区宿舍南面的商业街区，不作为单栋建筑。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    },
+    {
+      "id": "YUNCANG",
+      "name": "云仓市集",
+      "aliases": [],
+      "category": "shared_space_or_service_area",
+      "zone": "北区",
+      "record_granularity": "facility_or_area",
+      "parent_id": null,
+      "name_evidence_status": "official_documented",
+      "current_presence_status": "not_individually_rechecked",
+      "source_ids": [
+        "faq2026",
+        "arrival2026",
+        "rain2026"
+      ],
+      "location_description": "北区宿舍北面的商业服务区域，不作为单栋建筑。",
+      "longitude": null,
+      "latitude": null,
+      "coordinate_system": "WGS84",
+      "entrance": null,
+      "osm_feature_id": null,
+      "geometry_status": "unmatched",
+      "routing_enabled": false,
+      "students_may_enter": true,
+      "access_basis": "user_instruction"
+    }
+  ],
+  "unresolved": [
+    {
+      "name": "西区D座教学楼",
+      "source_ids": [
+        "west_d_history"
+      ],
+      "status": "historical_name_current_identity_unresolved",
+      "note": "历史报告提及改造施工图，当前目录与已查看平面图未给出明确对应；不纳入12个已核对教学分座，不推断拆除或改名。"
+    },
+    {
+      "name": "宜优酒店",
+      "source_ids": [
+        "map2024"
+      ],
+      "status": "historical_label_identity_unresolved",
+      "note": "与当前亦悠酒店的名称变化关系待核对，不额外计作一栋。"
+    },
+    {
+      "name": "北3客厅",
+      "source_ids": [
+        "vocation_spaces"
+      ],
+      "status": "ambiguous_caption",
+      "note": "部分学院展示页出现该称呼，未证实为第三座独立北区客厅；不能按公寓编号生成客厅。"
+    }
+  ],
+  "limitations": [
+    "公开资料不能证明当前全校每一栋附属/设备/安保建筑均已覆盖。",
+    "19栋传统公寓编号来自2024校方图；部分楼栋2026有再次提及，其余当前状态未逐栋复核。",
+    "12个教学分座不是12栋独立建筑；学院、社区和实验室不自动按楼栋计数。",
+    "示意图未经地理配准，全部入口与坐标留空，不按示意图比例估算WGS84。",
+    "当前OSM地物快照没有带名称的building记录，不能直接匹配楼栋。",
+    "本清单独立于config/pois.json，未启用真实派单；学生进入权限延续用户指定假设。"
+  ]
+}
