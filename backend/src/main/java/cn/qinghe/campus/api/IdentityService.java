@@ -117,6 +117,9 @@ public class IdentityService implements ApplicationRunner {
         if(value==null){
             value=new LinkedHashMap<>();value.put("users",db.queryForObject("SELECT COUNT(*) FROM users",Long.class));
             var counts=new LinkedHashMap<String,Object>();for(String status:List.of("pending","approved","rejected"))counts.put(status,db.queryForObject("SELECT COUNT(*) FROM courier_applications WHERE status=?",Long.class,status));
+            var orderCounts=new LinkedHashMap<String,Object>();for(String status:List.of("pending","accepted","picked","delivering","delivered","completed","cancelled"))orderCounts.put(status,db.queryForObject("SELECT COUNT(*) FROM delivery_orders WHERE status=?",Long.class,status));
+            value.put("orders",orderCounts);value.put("online_couriers",db.queryForObject("SELECT COUNT(*) FROM courier_profiles WHERE online=TRUE",Long.class));
+            value.put("mock_net_collected",db.queryForObject("SELECT COALESCE(SUM(CASE WHEN kind='charge' THEN amount ELSE -amount END),0) FROM mock_payments",java.math.BigDecimal.class));
             value.put("applications",counts);value.put("verified_couriers",db.queryForObject("SELECT COUNT(*) FROM student_identities",Long.class));cache.put(key,value);
         }
         var result=new LinkedHashMap<>(value);result.put("cache_hit",hit);result.put("revision",revision);return result;

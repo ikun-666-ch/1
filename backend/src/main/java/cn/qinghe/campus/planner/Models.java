@@ -9,11 +9,11 @@ public final class Models {
     public record Stop(String orderId,Kind kind,String node) {}
     public static class Order {
         public final String id,pickup,delivery;public final double createdAt;
-        public Status status=Status.PENDING;public String courierId;public Double pickedAt,deliveredAt;
+        public Status status=Status.PENDING;public String courierId;public String ownerUserId;public Double pickedAt,deliveredAt;
         public Order(String id,String pickup,String delivery,double createdAt){if(!Double.isFinite(createdAt))throw new IllegalArgumentException("Invalid creation time");this.id=id;this.pickup=pickup;this.delivery=delivery;this.createdAt=createdAt;}
     }
     public static class Courier {
-        public final String id;public String currentNode;public final int capacity;public boolean online=true;
+        public final String id;public String currentNode;public final int capacity;public boolean online=true;public boolean acceptingNewOrders=true;
         public List<Stop> route=new ArrayList<>();public final Set<String> carried=new HashSet<>();
         public Courier(String id,String currentNode,int capacity){if(capacity<1)throw new IllegalArgumentException("Capacity must be positive");this.id=id;this.currentNode=currentNode;this.capacity=capacity;}
     }

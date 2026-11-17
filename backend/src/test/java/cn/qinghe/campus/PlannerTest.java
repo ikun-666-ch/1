@@ -46,4 +46,10 @@ class PlannerTest {
             }
         }
     }
+    @Test void excludesOwnerAndCouriersNotAcceptingNewTasks(){
+        var own=new Courier("owner","0",5);var stale=new Courier("stale","0",5);stale.acceptingNewOrders=false;
+        var p=planner(line(),own,stale);var order=new Order("A","0","1",0);order.ownerUserId="owner";
+        assertNull(p.submit(order));stale.acceptingNewOrders=true;p.retryQueue();assertEquals("stale",order.courierId);
+    }
+
 }

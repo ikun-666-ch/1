@@ -23,7 +23,7 @@ public class Planner {
     private void assign(Order order){
         if(order.status!=Status.PENDING)return;var pickup=new Stop(order.id,Kind.PICKUP,order.pickup);var delivery=new Stop(order.id,Kind.DELIVERY,order.delivery);var candidates=new ArrayList<Candidate>();
         for(var c:couriers.values().stream().sorted(Comparator.comparing(c->c.id)).toList()){
-            if(!c.online||(strategy==Strategy.FCFS&&(!c.route.isEmpty()||!c.carried.isEmpty())))continue;
+            if(!c.online||!c.acceptingNewOrders||c.id.equals(order.ownerUserId)||(strategy==Strategy.FCFS&&(!c.route.isEmpty()||!c.carried.isEmpty())))continue;
             if(strategy==Strategy.DYNAMIC){var result=Insertion.cheapest(c.currentNode,c.route,pickup,delivery,c.capacity,c.carried,network::distance);if(result!=null)candidates.add(new Candidate(result.incrementalDistanceM(),c,result.route()));}
             else {var route=new ArrayList<>(c.route);route.add(pickup);route.add(delivery);if(Insertion.feasible(route,c.capacity,c.carried)&&Double.isFinite(Insertion.cost(c.currentNode,route,network::distance))){List<Stop> planned=strategy==Strategy.NEAREST?Insertion.nearest(c.currentNode,route,c.capacity,c.carried,network::distance):route;candidates.add(new Candidate(network.distance(c.currentNode,order.pickup),c,planned));}}
         }

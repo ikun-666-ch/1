@@ -26,6 +26,7 @@ class IdentityMysqlTest {
         p.add("spring.datasource.url",()->System.getenv("MYSQL_TEST_URL"));
         p.add("spring.datasource.username",()->System.getenv("MYSQL_TEST_USER"));
         p.add("spring.datasource.password",()->System.getenv("MYSQL_TEST_PASSWORD"));
+        p.add("app.dataset",()->"example");p.add("app.allow-example-data",()->true);
         p.add("app.mock-login-enabled",()->true);p.add("app.admin-bootstrap-code",()->ADMIN);
         p.add("app.cache-backend",()->System.getenv().getOrDefault("CACHE_TEST_BACKEND","memory"));
         p.add("spring.data.redis.url",()->System.getenv().getOrDefault("REDIS_TEST_URL","redis://127.0.0.1:6379/0"));
@@ -36,7 +37,7 @@ class IdentityMysqlTest {
     final HttpClient http=HttpClient.newHttpClient();
     record Result(int status,Map<String,Object> body) {}
     @BeforeEach void clean(){
-        for(String table:List.of("identity_audits","student_identities","courier_applications","login_sessions"))db.update("DELETE FROM "+table);
+        for(String table:List.of("order_reviews","order_events","courier_route_stops","mock_payments","delivery_orders","courier_profiles","identity_audits","student_identities","courier_applications","login_sessions"))db.update("DELETE FROM "+table);
         db.update("DELETE FROM users WHERE role='user'");db.update("UPDATE cache_revisions SET revision=revision+1 WHERE id=1");
     }
     Result call(String method,String path,String token,Object value){

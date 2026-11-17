@@ -26,6 +26,8 @@ public class CampusApplication {
                 config.setCoercion(shape,CoercionAction.Fail);
             for(var shape : new CoercionInputShape[]{CoercionInputShape.String,CoercionInputShape.Float,CoercionInputShape.Boolean})
                 mapper.coercionConfigFor(LogicalType.Integer).setCoercion(shape,CoercionAction.Fail);
+            for(var shape : new CoercionInputShape[]{CoercionInputShape.String,CoercionInputShape.Boolean})
+                mapper.coercionConfigFor(LogicalType.Float).setCoercion(shape,CoercionAction.Fail);
             for(var shape : new CoercionInputShape[]{CoercionInputShape.String,CoercionInputShape.Integer,CoercionInputShape.Float})
                 mapper.coercionConfigFor(LogicalType.Boolean).setCoercion(shape,CoercionAction.Fail);
         });

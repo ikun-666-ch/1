@@ -15,6 +15,6 @@ public class ApiException extends RuntimeException {
             return ResponseEntity.status(e.status).body(Map.of("detail",e.getMessage()));
         }
         @ExceptionHandler({MethodArgumentNotValidException.class,HttpMessageNotReadableException.class,jakarta.validation.ConstraintViolationException.class,org.springframework.web.method.annotation.HandlerMethodValidationException.class,org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class})
-        ResponseEntity<?> validation(Exception e) { return ResponseEntity.unprocessableEntity().body(Map.of("detail","输入格式错误：学号须为14位数字字符串，请检查必填字段")); }
+        ResponseEntity<?> validation(Exception e) { return ResponseEntity.unprocessableEntity().body(Map.of("detail","输入格式错误，请检查必填字段、类型和范围；学号须为14位数字字符串")); }
     }
 }

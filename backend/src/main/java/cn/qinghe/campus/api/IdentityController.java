@@ -12,7 +12,7 @@ import static cn.qinghe.campus.api.Security.*;
 public class IdentityController {
     private final IdentityService service;private final AggregateCache cache;
     public IdentityController(IdentityService service,AggregateCache cache){this.service=service;this.cache=cache;}
-    @GetMapping("/health") public Map<String,Object> health(){return Map.of("status","ok","scope","identity-api","language","Java 21","database","MySQL 8.4","mock_login_enabled",service.mockEnabled);}
+    @GetMapping("/health") public Map<String,Object> health(){return Map.of("status","ok","scope","identity-and-orders-api","language","Java 21","database","MySQL 8.4","mock_login_enabled",service.mockEnabled);}
     @PostMapping("/api/auth/mock-login") public Map<String,Object> login(@Valid @RequestBody Inputs.Login input){return service.login(input);}
     @PostMapping("/api/auth/logout") @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
     public void logout(HttpServletRequest request){service.logout(request.getHeader("Authorization").substring(7));}
