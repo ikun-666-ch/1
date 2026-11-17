@@ -3,7 +3,7 @@ data_source: geojson
 geojson_path: data/roads.geojson
 graph_path: data/example_graph.graphml
 pois_path: config/pois.example.json
-cache_path: data/cache/example_pois.npz
+cache_path: data/cache/example_pois.json
 max_snap_distance_m: 100
 osm:
   bbox: null

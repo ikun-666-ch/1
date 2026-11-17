@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+project_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+jar="$project_root/backend/target/campus-parcel-0.4.0.jar"
+if [ ! -f "$jar" ]; then
+  echo 'Build first: mvn -f backend/pom.xml package' >&2
+  exit 1
+fi
+cd "$project_root"
+exec "${JAVA_BIN:-java}" -Djava.awt.headless=true -Dloader.main=cn.qinghe.campus.tools.CampusCli -cp "$jar" org.springframework.boot.loader.launch.PropertiesLauncher "$@"

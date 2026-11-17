@@ -1,163 +1,66 @@
 {
-  "synthetic_network": true,
-  "computed": true,
-  "before": {
-    "courier_id": "C001",
-    "stops": [
-      {
-        "order_id": "DEMO001",
-        "kind": "pickup",
-        "node": "19",
-        "segment_distance_m": 385.93738163263026,
-        "segment_duration_s": 321.61448469385857,
-        "eta_s": 321.61448469385857
-      },
-      {
-        "order_id": "DEMO001",
-        "kind": "delivery",
-        "node": "16",
-        "segment_distance_m": 511.1538569770733,
-        "segment_duration_s": 425.9615474808944,
-        "eta_s": 747.5760321747531
-      }
-    ],
-    "total_distance_m": 897.0912386097036,
-    "estimated_duration_s": 747.5760321747531,
-    "walking_speed_mps": 1.2,
-    "coordinate_system": "WGS84",
-    "coordinates": [
-      [
-        120.00000000000081,
-        30.002
-      ],
-      [
-        120.0010000000004,
-        30.002000011394006
-      ],
-      [
-        120.00199999999998,
-        30.002000015192
-      ],
-      [
-        120.00299999999959,
-        30.002000011394006
-      ],
-      [
-        120.0039999999992,
-        30.002
-      ],
-      [
-        120.0039999999994,
-        30.003000000000004
-      ],
-      [
-        120.00299999999969,
-        30.003000011394015
-      ],
-      [
-        120.00199999999998,
-        30.00300001519201
-      ],
-      [
-        120.0010000000003,
-        30.003000011394008
-      ],
-      [
-        120.001,
-        30.004000000000005
-      ]
-    ]
+  "incremental_distance_m" : 0.0,
+  "engine" : "java",
+  "before" : {
+    "stops" : [ {
+      "segment_distance_m" : 385.93737565106557,
+      "segment_duration_s" : 321.6144797092213,
+      "eta_s" : 321.6144797092213,
+      "node" : "18",
+      "order_id" : "DEMO001",
+      "kind" : "pickup"
+    }, {
+      "segment_distance_m" : 511.15221310268385,
+      "segment_duration_s" : 425.9601775855699,
+      "eta_s" : 747.5746572947912,
+      "node" : "15",
+      "order_id" : "DEMO001",
+      "kind" : "delivery"
+    } ],
+    "walking_speed_mps" : 1.2,
+    "coordinate_system" : "WGS84",
+    "courier_id" : "C001",
+    "total_distance_m" : 897.0895887537495,
+    "estimated_duration_s" : 747.5746572947912,
+    "coordinates" : [ [ 120.0, 30.002 ], [ 120.001, 30.002 ], [ 120.002, 30.002 ], [ 120.003, 30.002 ], [ 120.004, 30.002 ], [ 120.004, 30.003 ], [ 120.004, 30.004 ], [ 120.003, 30.004 ], [ 120.002, 30.004 ], [ 120.001, 30.004 ] ]
   },
-  "after": {
-    "courier_id": "C001",
-    "stops": [
-      {
-        "order_id": "DEMO002",
-        "kind": "pickup",
-        "node": "19",
-        "segment_distance_m": 385.93738163263026,
-        "segment_duration_s": 321.61448469385857,
-        "eta_s": 321.61448469385857
-      },
-      {
-        "order_id": "DEMO001",
-        "kind": "pickup",
-        "node": "19",
-        "segment_distance_m": 0.0,
-        "segment_duration_s": 0.0,
-        "eta_s": 321.61448469385857
-      },
-      {
-        "order_id": "DEMO002",
-        "kind": "delivery",
-        "node": "26",
-        "segment_distance_m": 318.1871010433054,
-        "segment_duration_s": 265.1559175360878,
-        "eta_s": 586.7704022299465
-      },
-      {
-        "order_id": "DEMO001",
-        "kind": "delivery",
-        "node": "16",
-        "segment_distance_m": 414.6692327932503,
-        "segment_duration_s": 345.55769399437526,
-        "eta_s": 932.3280962243217
-      }
-    ],
-    "total_distance_m": 1118.793715469186,
-    "estimated_duration_s": 932.3280962243217,
-    "walking_speed_mps": 1.2,
-    "coordinate_system": "WGS84",
-    "coordinates": [
-      [
-        120.00000000000081,
-        30.002
-      ],
-      [
-        120.0010000000004,
-        30.002000011394006
-      ],
-      [
-        120.00199999999998,
-        30.002000015192
-      ],
-      [
-        120.00299999999959,
-        30.002000011394006
-      ],
-      [
-        120.0039999999992,
-        30.002
-      ],
-      [
-        120.0039999999994,
-        30.003000000000004
-      ],
-      [
-        120.00299999999969,
-        30.003000011394015
-      ],
-      [
-        120.003,
-        30.004000000000005
-      ],
-      [
-        120.00299999999969,
-        30.003000011394015
-      ],
-      [
-        120.00199999999998,
-        30.00300001519201
-      ],
-      [
-        120.0010000000003,
-        30.003000011394008
-      ],
-      [
-        120.001,
-        30.004000000000005
-      ]
-    ]
+  "after" : {
+    "stops" : [ {
+      "segment_distance_m" : 385.93737565106557,
+      "segment_duration_s" : 321.6144797092213,
+      "eta_s" : 321.6144797092213,
+      "node" : "18",
+      "order_id" : "DEMO002",
+      "kind" : "pickup"
+    }, {
+      "segment_distance_m" : 0.0,
+      "segment_duration_s" : 0.0,
+      "eta_s" : 321.6144797092213,
+      "node" : "18",
+      "order_id" : "DEMO001",
+      "kind" : "pickup"
+    }, {
+      "segment_distance_m" : 318.18739511029753,
+      "segment_duration_s" : 265.1561625919146,
+      "eta_s" : 586.770642301136,
+      "node" : "23",
+      "order_id" : "DEMO002",
+      "kind" : "delivery"
+    }, {
+      "segment_distance_m" : 192.96481799238634,
+      "segment_duration_s" : 160.8040149936553,
+      "eta_s" : 747.5746572947912,
+      "node" : "15",
+      "order_id" : "DEMO001",
+      "kind" : "delivery"
+    } ],
+    "walking_speed_mps" : 1.2,
+    "coordinate_system" : "WGS84",
+    "courier_id" : "C001",
+    "total_distance_m" : 897.0895887537495,
+    "estimated_duration_s" : 747.5746572947912,
+    "coordinates" : [ [ 120.0, 30.002 ], [ 120.001, 30.002 ], [ 120.002, 30.002 ], [ 120.003, 30.002 ], [ 120.004, 30.002 ], [ 120.004, 30.003 ], [ 120.004, 30.004 ], [ 120.003, 30.004 ], [ 120.002, 30.004 ], [ 120.001, 30.004 ] ]
   },
-  "incremental_distance_m": 221.70247685948243
+  "computed" : true,
+  "synthetic_network" : true
 }
