@@ -165,3 +165,9 @@ Java 的 `SplittableRandom` 与原实现的随机序列不同。为检查迁移�
 继续用 Java/MySQL 实现完整订单状态机事务、模拟支付、互评、骑手任务/位置与路线 API，并将管理端业务接入。核实真实驿站、宿舍与校门后再跑真实校园实验，随后接入微信小程序。用户指定服务器部署暂未执行。
 
 `docs/design.md`、`docs/planning.md` 包含 Mermaid 用例、类、状态和派单时序。
+
+### 订单业务阶段1：MySQL 数据层
+
+Flyway V2 增加订单、模拟收付款、骑手位置、路线停靠点、评价和事件记录。服务启动读取打包的本地 GraphML，并预热已启用 POI 的最短路；不会请求在线规划接口。计价规则首次从 `config/campus.yaml` 初始化到 MySQL，后续配置版本不改变既有订单报价。默认 `APP_DATASET=real`；示例业务测试必须同时显式设置 `APP_DATASET=example` 和 `ALLOW_EXAMPLE_DATA=true`。路网指纹不匹配时拒绝启动，避免数据库中的节点编号被错误解释；更新路网需要另行迁移数据。真实驿站坐标仍待核准，默认不能下单。
+
+本阶段验证：49 项 Java 测试通过，包括真实 MySQL 8.4 / Redis、Flyway V1→V2 建表、初始化、计价边界及原有规划测试。测试容器的数据目录使用临时内存盘，退出即销毁，避免开发环境 Docker VFS 占满磁盘。

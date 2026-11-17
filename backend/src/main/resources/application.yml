@@ -30,6 +30,8 @@ app:
   session-ttl-seconds: ${SESSION_TTL_SECONDS:43200}
   cache-backend: ${CACHE_BACKEND:memory}
   cache-ttl-seconds: ${CACHE_TTL_SECONDS:15}
+  dataset: ${APP_DATASET:real}
+  allow-example-data: ${ALLOW_EXAMPLE_DATA:false}
   privacy-number-provider: disabled
 springdoc:
   swagger-ui:

@@ -19,6 +19,8 @@
   <build>
     <resources>
       <resource><directory>src/main/resources</directory></resource>
+      <resource><directory>../config</directory><targetPath>datasets/config</targetPath></resource>
+      <resource><directory>../data</directory><targetPath>datasets/data</targetPath><includes><include>*.graphml</include></includes></resource>
       <resource><directory>../admin</directory><targetPath>static</targetPath></resource>
       <resource><directory>../docs/results</directory><targetPath>static/generated</targetPath><includes><include>*.json</include></includes></resource>
       <resource><directory>../docs/figures</directory><targetPath>static/generated</targetPath><includes><include>*.png</include></includes></resource>
