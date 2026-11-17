@@ -3,7 +3,7 @@ await rm('dist',{recursive:true,force:true});
 await mkdir('dist',{recursive:true});
 await cp('admin','dist',{recursive:true});
 // The static preview intentionally runs its independent demo; the JAR serves unmodified admin/index.html.
-for(const page of ['index.html','rider.html']) {
+for(const page of ['index.html','rider.html','customer.html']) {
   const index = await readFile('dist/'+page,'utf8');
   await writeFile('dist/'+page,index.replace('<head>','<head>\n<meta name="qinghe-mode" content="static-preview">'));
 }

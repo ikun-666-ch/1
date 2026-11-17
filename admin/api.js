@@ -12,8 +12,9 @@ export class ApiClient {
     this.token = token || '';
     if (persist) try { this.token ? this.storage?.setItem(this.sessionKey, this.token) : this.storage?.removeItem(this.sessionKey); } catch { /* Memory-only session if storage is unavailable. */ }
   }
-  async request(path, {method = 'GET', body, signal, auth = true} = {}) {
+  async request(path, {method = 'GET', body, signal, auth = true, idempotencyKey} = {}) {
     if (!(path === '/health' || path.startsWith('/api/')) || path.includes('\\') || path.includes('#')) throw new Error('仅允许同源业务接口');
+    if (idempotencyKey !== undefined && !/^[A-Za-z0-9_-]{8,64}$/.test(idempotencyKey)) throw new ApiError(422, '下单请求编号格式无效');
     const requestToken = auth ? this.token : '';
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
@@ -22,7 +23,7 @@ export class ApiClient {
     try {
       const response = await this.fetcher(path, {
         method, credentials:'same-origin', cache:'no-store', signal:controller.signal,
-        headers:{Accept:'application/json', ...(body === undefined ? {} : {'Content-Type':'application/json'}), ...(auth && requestToken ? {Authorization:'Bearer ' + requestToken} : {})},
+        headers:{Accept:'application/json', ...(idempotencyKey ? {'Idempotency-Key':idempotencyKey} : {}), ...(body === undefined ? {} : {'Content-Type':'application/json'}), ...(auth && requestToken ? {Authorization:'Bearer ' + requestToken} : {})},
         ...(body === undefined ? {} : {body:JSON.stringify(body)})
       });
       if (response.status === 401 && auth && this.token === requestToken) { this.setToken(''); this.onExpired(); }

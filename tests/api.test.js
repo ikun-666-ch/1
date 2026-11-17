@@ -54,3 +54,7 @@ test('a late 401 from an old session cannot erase a newly authenticated session'
   let release,expired=0;const s=storage();const api=new ApiClient({storage:s,onExpired:()=>expired++,fetcher:()=>new Promise(resolve=>{release=resolve;})});
   api.setToken('old-session');const pending=api.request('/api/me');api.setToken('new-session');release(response({detail:'old expired'},401));await assert.rejects(pending,error=>error.status===401);assert.equal(api.token,'new-session');assert.equal(expired,0);
 });
+test('creation idempotency key is an explicit header, not a client price or URL credential',async()=>{
+  let sent;const api=new ApiClient({storage:storage(),fetcher:async(path,options)=>{sent={path,...options};return response({id:'order'});}});api.setToken('customer-session');
+  await api.request('/api/customer/orders',{method:'POST',body:{pickup_poi_id:'P1',delivery_poi_id:'D1'},idempotencyKey:'customer-key-0001'});assert.equal(sent.headers['Idempotency-Key'],'customer-key-0001');assert.equal(sent.path,'/api/customer/orders');assert.ok(!Object.hasOwn(JSON.parse(sent.body),'amount'));await assert.rejects(api.request('/api/customer/orders',{idempotencyKey:'bad'}),error=>error.status===422);
+});

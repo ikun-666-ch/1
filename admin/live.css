@@ -9,3 +9,5 @@
 .live .sidebar{overflow-y:auto}.live .sidebar-bottom{margin-top:24px}
 
 @media(max-width:430px){.top-actions .rider-link{font-size:9px;padding:6px!important}.top-actions:has(.rider-link) .notification{display:none}}
+
+.login-links{flex-wrap:wrap}@media(max-width:430px){.top-actions .customer-link{font-size:9px;padding:6px!important}.top-actions:has(.customer-link) .demo-label{display:none}}
