@@ -187,10 +187,11 @@ public class DispatchService {
         row.put("events",db.queryForList("SELECT kind,from_status,to_status,courier_id,occurred_at,reason FROM order_events WHERE order_id=? ORDER BY occurred_at,id",id));
         row.put("reviews",db.queryForList("SELECT reviewer_id,reviewee_id,score,comment,created_at FROM order_reviews WHERE order_id=? ORDER BY created_at,id",id));row.put("example",data.example);return row;
     }
-    @Transactional(readOnly=true) public Map<String,Object> orders(Principal actor,int limit,int offset,String status){
+    @Transactional(readOnly=true) public Map<String,Object> orders(Principal actor,int limit,int offset,String status,String query){
         if(status!=null&&!Arrays.stream(Status.values()).anyMatch(s->s.name().equalsIgnoreCase(status)))throw new ApiException(422,"未知订单状态");
         String where=actor.role().equals("admin")?" WHERE 1=1":" WHERE owner_id=?";var args=new ArrayList<Object>();if(!actor.role().equals("admin"))args.add(actor.id());
         if(status!=null){where+=" AND status=?";args.add(status.toLowerCase(Locale.ROOT));}
+        if(query!=null&&!query.isBlank()){where+=" AND (LOCATE(?,id)>0 OR LOCATE(?,pickup_name)>0 OR LOCATE(?,delivery_name)>0)";for(int i=0;i<3;i++)args.add(query.strip());}
         long total=db.queryForObject("SELECT COUNT(*) FROM delivery_orders"+where,Long.class,args.toArray());args.add(limit);args.add(offset);
         return Map.of("total",total,"items",db.queryForList("SELECT id,owner_id,pickup_name,delivery_name,distance_m,amount,status,payment_status,courier_id,created_at,version FROM delivery_orders"+where+" ORDER BY created_at DESC,id LIMIT ? OFFSET ?",args.toArray()),"example",data.example);
     }
@@ -208,7 +209,13 @@ public class DispatchService {
         result.put("route_version",p.get("route_version"));result.put("location_sequence",p.get("location_sequence"));result.put("location_stale",!fresh(p));result.put("dispatch_revision",db.queryForObject("SELECT revision FROM dispatch_state WHERE id=1",Long.class));result.put("example",data.example);return result;
     }
     @Transactional public Map<String,Object> replan(Principal actor){lock(actor);admin(actor);var snapshot=hydrate();for(var c:snapshot.planner.couriers.values())c.route=Insertion.improve(c.currentNode,c.route,c.capacity,c.carried,data.network::distance,20);snapshot.planner.retryQueue();save(snapshot,actor);return Map.of("revision",db.queryForObject("SELECT revision FROM dispatch_state WHERE id=1",Long.class));}
-    @Transactional(readOnly=true) public Map<String,Object> couriers(){return Map.of("items",db.queryForList("SELECT c.*,u.display_name FROM courier_profiles c JOIN users u ON u.id=c.user_id ORDER BY c.user_id"));}
+    @Transactional(readOnly=true) public Map<String,Object> couriers(){return Map.of("items",db.queryForList("""
+        SELECT u.id AS user_id,u.display_name,u.disabled,COALESCE(c.online,FALSE) AS online,
+        c.current_node,c.longitude,c.latitude,c.location_at,c.location_sequence,c.route_version,
+        s.verified_at,(SELECT COUNT(*) FROM delivery_orders o WHERE o.courier_id=u.id AND o.status IN ('picked','delivering')) AS load_count,
+        (SELECT COUNT(*) FROM delivery_orders o WHERE o.courier_id=u.id AND o.status IN ('accepted','picked','delivering')) AS task_count
+        FROM student_identities s JOIN users u ON u.id=s.user_id LEFT JOIN courier_profiles c ON c.user_id=u.id ORDER BY u.id
+        """));}
     @Transactional(readOnly=true) public Map<String,Object> pois(String system){
         if(!Set.of("wgs84","gcj02").contains(system))throw new ApiException(422,"coordinate_system 须为 wgs84 或 gcj02");
         var items=db.queryForList("SELECT * FROM business_pois ORDER BY id");if(system.equals("gcj02"))for(var item:items)if(item.get("longitude")!=null){var p=Geo.gcj02(new Point(number(item,"longitude"),number(item,"latitude")));item.put("longitude",p.longitude());item.put("latitude",p.latitude());}
@@ -237,4 +244,45 @@ public class DispatchService {
         db.update("UPDATE business_settings SET capacity=?,walking_speed_mps=?,base_price=?,included_distance_m=?,step_distance_m=?,step_price=?,version=version+1 WHERE id=1",input.capacity(),input.walkingSpeedMps(),input.basePrice(),input.includedDistanceM(),input.stepDistanceM(),input.stepPrice());
         var snapshot=hydrate();snapshot.planner.retryQueue();save(snapshot,actor);return settings();
     }
+    @Transactional(readOnly=true) public Map<String,Object> allRoutes(Principal actor){
+        admin(actor);var snapshot=hydrate();var items=new ArrayList<Map<String,Object>>();
+        for(var c:snapshot.planner.couriers.values()){
+            var p=profile(c.id);var item=new LinkedHashMap<>(snapshot.planner.planRoute(c.id));
+            item.put("route_version",p.get("route_version"));item.put("location_stale",!fresh(p));items.add(item);
+        }
+        return Map.of("items",items,"coordinate_system","WGS84","example",data.example,"dispatch_revision",db.queryForObject("SELECT revision FROM dispatch_state WHERE id=1",Long.class));
+    }
+    @Transactional public Map<String,Object> forceOffline(Principal actor,String id,String reason){
+        lock(actor);admin(actor);var snapshot=hydrate();var c=snapshot.planner.couriers.get(id);
+        if(c==null)throw new ApiException(404,"骑手尚未上报位置");
+        try{snapshot.planner.setOnline(id,false);}catch(IllegalArgumentException e){throw new ApiException(409,"骑手仍持有包裹，不能强制下线");}
+        save(snapshot,actor);
+        db.update("INSERT INTO account_audits(id,user_id,actor_id,action,disabled,reason,occurred_at) VALUES(?,?,?,'offline',?,?,?)",id(),id,actor.id(),user(id).get("disabled"),reason,now());
+        return profile(id);
+    }
+    private static final String USER_VIEW="""
+        SELECT u.id,u.display_name,u.role,u.disabled,(s.user_id IS NOT NULL) AS campus_student_verified,
+        s.verified_at FROM users u LEFT JOIN student_identities s ON s.user_id=u.id
+        """;
+    @Transactional(readOnly=true) public Map<String,Object> users(int limit,int offset,String query){
+        String where=" WHERE 1=1";var args=new ArrayList<Object>();
+        if(query!=null&&!query.isBlank()){where+=" AND (LOCATE(?,u.id)>0 OR LOCATE(?,u.display_name)>0)";args.add(query.strip());args.add(query.strip());}
+        long total=db.queryForObject("SELECT COUNT(*) FROM users u"+where,Long.class,args.toArray());args.add(limit);args.add(offset);
+        return Map.of("total",total,"items",db.queryForList(USER_VIEW+where+" ORDER BY u.id LIMIT ? OFFSET ?",args.toArray()));
+    }
+    @Transactional(readOnly=true) public Map<String,Object> user(String id){
+        var rows=db.queryForList(USER_VIEW+" WHERE u.id=?",id);if(rows.isEmpty())throw new ApiException(404,"用户不存在");
+        var user=rows.getFirst();user.put("audits",db.queryForList("SELECT action,disabled,reason,occurred_at,actor_id FROM account_audits WHERE user_id=? ORDER BY occurred_at DESC,id",id));return user;
+    }
+    @Transactional public Map<String,Object> setAccountState(Principal actor,String id,boolean disabled,String reason){
+        lock(actor);admin(actor);var user=user(id);
+        if(disabled&&id.equals(actor.id()))throw new ApiException(409,"不能停用当前管理员账号");
+        if(disabled&&user.get("role").equals("admin")&&db.queryForObject("SELECT COUNT(*) FROM users WHERE role='admin' AND disabled=FALSE",Integer.class)<=1)throw new ApiException(409,"须保留至少一个可用管理员");
+        if(yes(user.get("disabled"))==disabled)return user;
+        var snapshot=hydrate();var c=snapshot.planner.couriers.get(id);
+        if(disabled&&c!=null){try{snapshot.planner.setOnline(id,false);}catch(IllegalArgumentException e){throw new ApiException(409,"该骑手仍持有包裹，暂不可停用");}}
+        db.update("UPDATE users SET disabled=? WHERE id=?",disabled,id);save(snapshot,actor);
+        db.update("INSERT INTO account_audits(id,user_id,actor_id,disabled,reason,occurred_at) VALUES(?,?,?,?,?,?)",id(),id,actor.id(),disabled,reason,now());return user(id);
+    }
+
 }

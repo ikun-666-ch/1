@@ -16,7 +16,7 @@ public class BusinessController {
     @PostMapping("/api/orders/quote") public Map<String,Object> quote(@Valid @RequestBody BusinessInputs.OrderInput input){return service.quote(input);}
     @PostMapping("/api/orders") @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
     public Map<String,Object> create(HttpServletRequest r,@RequestHeader(value="Idempotency-Key",required=false) String key,@Valid @RequestBody BusinessInputs.OrderInput input){return service.create(principal(r),key,input);}
-    @GetMapping("/api/orders") public Map<String,Object> orders(HttpServletRequest r,@RequestParam(defaultValue="20") @Min(1) @Max(100) int limit,@RequestParam(defaultValue="0") @Min(0) int offset,@RequestParam(required=false) String status){return service.orders(principal(r),limit,offset,status);}
+    @GetMapping("/api/orders") public Map<String,Object> orders(HttpServletRequest r,@RequestParam(defaultValue="20") @Min(1) @Max(100) int limit,@RequestParam(defaultValue="0") @Min(0) int offset,@RequestParam(required=false) String status,@RequestParam(required=false) @Size(max=100) String q){return service.orders(principal(r),limit,offset,status,q);}
     @GetMapping("/api/orders/{id}") public Map<String,Object> detail(HttpServletRequest r,@PathVariable String id){return service.detail(principal(r),id);}
     @PostMapping("/api/orders/{id}/mock-pay") public Map<String,Object> pay(HttpServletRequest r,@PathVariable String id){return service.pay(principal(r),id);}
     @PostMapping("/api/orders/{id}/cancel") public Map<String,Object> cancel(HttpServletRequest r,@PathVariable String id,@Valid @RequestBody BusinessInputs.Cancel input){return service.cancel(principal(r),id,input.reason());}
@@ -38,4 +38,10 @@ public class BusinessController {
     @GetMapping("/api/admin/couriers") public Map<String,Object> couriers(){return service.couriers();}
     @GetMapping("/api/admin/couriers/{id}/route") public Map<String,Object> courierRoute(HttpServletRequest r,@PathVariable String id,@RequestParam(defaultValue="wgs84") String coordinate_system){return service.route(principal(r),id,coordinate_system);}
     @PostMapping("/api/admin/dispatch/replan") public Map<String,Object> replan(HttpServletRequest r){return service.replan(principal(r));}
+    @GetMapping("/api/admin/dispatch/routes") public Map<String,Object> routes(HttpServletRequest r){return service.allRoutes(principal(r));}
+    @PostMapping("/api/admin/couriers/{id}/offline") public Map<String,Object> offline(HttpServletRequest r,@PathVariable String id,@Valid @RequestBody BusinessInputs.Offline input){return service.forceOffline(principal(r),id,input.reason());}
+    @GetMapping("/api/admin/users") public Map<String,Object> users(@RequestParam(defaultValue="20") @Min(1) @Max(100) int limit,@RequestParam(defaultValue="0") @Min(0) int offset,@RequestParam(required=false) @Size(max=100) String q){return service.users(limit,offset,q);}
+    @GetMapping("/api/admin/users/{id}") public Map<String,Object> user(@PathVariable String id){return service.user(id);}
+    @PutMapping("/api/admin/users/{id}/state") public Map<String,Object> account(HttpServletRequest r,@PathVariable String id,@Valid @RequestBody BusinessInputs.AccountState input){return service.setAccountState(principal(r),id,input.disabled(),input.reason());}
+
 }

@@ -113,12 +113,15 @@ public class IdentityService implements ApplicationRunner {
     }
     @Transactional(readOnly=true) public Map<String,Object> stats() {
         long revision=db.queryForObject("SELECT revision FROM cache_revisions WHERE id=1",Long.class);
-        String key="qinghe:"+namespace+":admin-stats:v2:"+revision;
+        String key="qinghe:"+namespace+":admin-stats:v3:"+revision;
         var value=cache.get(key);boolean hit=value!=null;
         if(value==null){
             value=new LinkedHashMap<>();value.put("users",db.queryForObject("SELECT COUNT(*) FROM users",Long.class));
             var counts=new LinkedHashMap<String,Object>();for(String status:List.of("pending","approved","rejected"))counts.put(status,db.queryForObject("SELECT COUNT(*) FROM courier_applications WHERE status=?",Long.class,status));
             var orderCounts=new LinkedHashMap<String,Object>();for(String status:List.of("pending","accepted","picked","delivering","delivered","completed","cancelled"))orderCounts.put(status,db.queryForObject("SELECT COUNT(*) FROM delivery_orders WHERE status=?",Long.class,status));
+            var days=new ArrayList<Map<String,Object>>();var zone=java.time.ZoneId.of("Asia/Shanghai");var today=java.time.LocalDate.now(zone);
+            for(int i=6;i>=0;i--){var date=today.minusDays(i);double start=date.atStartOfDay(zone).toEpochSecond(),end=date.plusDays(1).atStartOfDay(zone).toEpochSecond();days.add(Map.of("date",date.toString(),"count",db.queryForObject("SELECT COUNT(*) FROM delivery_orders WHERE created_at>=? AND created_at<?",Long.class,start,end)));}
+            value.put("daily_orders",days);value.put("business_timezone","Asia/Shanghai");
             value.put("orders",orderCounts);value.put("online_couriers",db.queryForObject("SELECT COUNT(*) FROM courier_profiles WHERE online=TRUE",Long.class));
             value.put("mock_net_collected",db.queryForObject("SELECT COALESCE(SUM(CASE WHEN kind='charge' THEN amount ELSE -amount END),0) FROM mock_payments",java.math.BigDecimal.class));
             value.put("applications",counts);value.put("verified_couriers",db.queryForObject("SELECT COUNT(*) FROM student_identities",Long.class));cache.put(key,value);

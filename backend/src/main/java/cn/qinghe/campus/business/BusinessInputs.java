@@ -7,6 +7,8 @@ public final class BusinessInputs {
     private BusinessInputs() {}
     public record OrderInput(@NotBlank @Size(max=64) String pickupPoiId,@NotBlank @Size(max=64) String deliveryPoiId,
         @Size(max=80) String pickupCode,@Size(max=500) String note) {}
+    public record AccountState(@NotNull Boolean disabled,@NotBlank @Size(max=500) String reason) {}
+    public record Offline(@NotBlank @Size(max=500) String reason) {}
     public record Availability(@NotNull Boolean online) {}
     public record Location(@NotNull @DecimalMin("-180") @DecimalMax("180") Double longitude,
         @NotNull @DecimalMin("-90") @DecimalMax("90") Double latitude,@NotNull @Min(0) Long sequence) {}

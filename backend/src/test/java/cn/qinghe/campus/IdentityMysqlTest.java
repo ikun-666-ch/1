@@ -37,7 +37,7 @@ class IdentityMysqlTest {
     final HttpClient http=HttpClient.newHttpClient();
     record Result(int status,Map<String,Object> body) {}
     @BeforeEach void clean(){
-        for(String table:List.of("order_reviews","order_events","courier_route_stops","mock_payments","delivery_orders","courier_profiles","identity_audits","student_identities","courier_applications","login_sessions"))db.update("DELETE FROM "+table);
+        for(String table:List.of("account_audits","order_reviews","order_events","courier_route_stops","mock_payments","delivery_orders","courier_profiles","identity_audits","student_identities","courier_applications","login_sessions"))db.update("DELETE FROM "+table);
         db.update("DELETE FROM users WHERE role='user'");db.update("UPDATE cache_revisions SET revision=revision+1 WHERE id=1");
     }
     Result call(String method,String path,String token,Object value){

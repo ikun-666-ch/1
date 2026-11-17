@@ -39,7 +39,7 @@ class OrdersMysqlTest {
     String createKey="order-key-0001";
     @Autowired cn.qinghe.campus.business.BusinessDataset dataset;
     @BeforeEach void clean(){
-        for(String table:List.of("order_reviews","order_events","courier_route_stops","mock_payments","delivery_orders","courier_profiles","identity_audits","student_identities","courier_applications","login_sessions"))db.update("DELETE FROM "+table);
+        for(String table:List.of("account_audits","order_reviews","order_events","courier_route_stops","mock_payments","delivery_orders","courier_profiles","identity_audits","student_identities","courier_applications","login_sessions"))db.update("DELETE FROM "+table);
         db.update("DELETE FROM business_pois WHERE id='NEW-POINT'");
         db.update("UPDATE business_settings SET capacity=5,walking_speed_mps=1.2,base_price=2,included_distance_m=500,step_distance_m=500,step_price=0.5,version=1");
         db.update("UPDATE business_pois SET routing_enabled=TRUE WHERE id IN ('P1','P2','D1','D2','D3','D4')");
@@ -172,6 +172,44 @@ class OrdersMysqlTest {
         var pois=call("GET","/api/pois?coordinate_system=gcj02",user,null);assertEquals("GCJ-02",pois.body.get("coordinate_system"));
         assertEquals(422,call("GET","/api/pois?coordinate_system=other",user,null).status);
         var experiments=call("GET","/api/admin/simulation-results",admin,null);assertEquals(200,experiments.status);assertEquals(true,experiments.body.get("synthetic_network"));assertEquals("java",experiments.body.get("engine"));
+    }
+
+    @Test void adminUserManagementPreservesPermissionsAndAudits(){
+        var admin=login(ADMIN);var customer=login("customer-login-0001");String id=uid(customer);
+        assertEquals(403,call("GET","/api/admin/users",customer,null).status);
+        var list=call("GET","/api/admin/users?q="+id,admin,null);assertEquals(1,((Number)list.body.get("total")).intValue());
+        assertFalse(list.body.toString().contains("openid"));assertFalse(list.body.toString().contains("student_id="));
+        assertEquals(422,call("PUT","/api/admin/users/"+id+"/state",admin,Map.of("disabled",true,"reason"," ")).status);
+        assertEquals(200,call("PUT","/api/admin/users/"+id+"/state",admin,Map.of("disabled",true,"reason","测试停用")).status);
+        assertEquals(403,call("GET","/api/me",customer,null).status);
+        assertEquals(200,call("PUT","/api/admin/users/"+id+"/state",admin,Map.of("disabled",false,"reason","审核恢复")).status);
+        assertEquals(200,call("GET","/api/me",customer,null).status);
+        assertEquals(2,((List<?>)call("GET","/api/admin/users/"+id,admin,null).body.get("audits")).size());
+        assertEquals(409,call("PUT","/api/admin/users/"+uid(admin)+"/state",admin,Map.of("disabled",true,"reason","不能停用自己")).status);
+    }
+    @Test void approvedCourierWithoutGpsHasNoInventedPosition(){
+        var rider=courier("rider-login-0001","00000000000001");var admin=login(ADMIN);
+        var rows=(List<Map<String,Object>>)call("GET","/api/admin/couriers",admin,null).body.get("items");assertEquals(1,rows.size());assertEquals(uid(rider),rows.getFirst().get("user_id"));assertNull(rows.getFirst().get("longitude"));
+        var routes=call("GET","/api/admin/dispatch/routes",admin,null);assertEquals(200,routes.status);assertTrue(((List<?>)routes.body.get("items")).isEmpty());
+        assertEquals(404,call("POST","/api/admin/couriers/"+uid(rider)+"/offline",admin,Map.of("reason","尚未上线")).status);
+    }
+    @Test void adminDisableOrOfflineReleasesOnlyUnpickedOrders(){
+        var rider=courier("rider-login-0001","00000000000001");gps(rider,"P1",1);online(rider,true);var customer=login("customer-login-0001");String id=paid(customer);var admin=login(ADMIN);String courierId=uid(rider);
+        var routes=call("GET","/api/admin/dispatch/routes",admin,null).body;assertEquals(1,((List<?>)routes.get("items")).size());
+        assertEquals(200,call("POST","/api/admin/couriers/"+courierId+"/offline",admin,Map.of("reason","暂停接单")).status);assertEquals("pending",order(customer,id).get("status"));
+        online(rider,true);assertEquals("accepted",order(customer,id).get("status"));
+        assertEquals(200,call("PUT","/api/admin/users/"+courierId+"/state",admin,Map.of("disabled",true,"reason","审核账号")).status);assertEquals("pending",order(customer,id).get("status"));
+        assertEquals(200,call("PUT","/api/admin/users/"+courierId+"/state",admin,Map.of("disabled",false,"reason","恢复账号")).status);online(rider,true);assertEquals(200,action(rider,id,"pickup").status);
+        assertEquals(409,call("POST","/api/admin/couriers/"+courierId+"/offline",admin,Map.of("reason","拒绝带货下线")).status);
+        assertEquals(409,call("PUT","/api/admin/users/"+courierId+"/state",admin,Map.of("disabled",true,"reason","拒绝带货停用")).status);
+        assertEquals(200,call("GET","/api/me",rider,null).status);assertEquals(courierId,order(customer,id).get("courier_id"));
+    }
+    @Test void adminSearchAndActualDailyStatistics(){
+        var customer=login("customer-login-0001");String id=paid(customer);var admin=login(ADMIN);
+        var found=call("GET","/api/orders?q="+id,admin,null).body;assertEquals(1,((Number)found.get("total")).intValue());
+        assertEquals(0,((Number)call("GET","/api/orders?q=%25",admin,null).body.get("total")).intValue());
+        assertEquals(422,call("GET","/api/admin/users?limit=101",admin,null).status);
+        var stats=call("GET","/api/admin/stats",admin,null).body;assertEquals("Asia/Shanghai",stats.get("business_timezone"));var days=(List<Map<String,Object>>)stats.get("daily_orders");assertEquals(7,days.size());assertEquals(1,((Number)days.getLast().get("count")).intValue());
     }
 
 }
