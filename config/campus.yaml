@@ -30,9 +30,13 @@ simulation:
 campus_name: 西安欧亚学院
 
 # Descriptive modeling assumptions; the planner currently has no building-entry permission filter.
-# This does not verify building names, entrance coordinates, or create indoor road geometry.
+# Building-level delivery ends downstairs; coordinates still need verification.
 campus_assumptions:
   students_may_enter_all_buildings: true
   basis: user_instruction
-  routing_destination: verified_building_entrance
+  delivery_unit: building
+  routing_destination: verified_building_downstairs_point
+  specific_entrance_required: false
+  floor_or_room_required: false
+  indoor_navigation_enabled: false
   indoor_path_data_available: false

@@ -1619,5 +1619,21 @@
     "示意图未经地理配准，全部入口与坐标留空，不按示意图比例估算WGS84。",
     "当前OSM地物快照没有带名称的building记录，不能直接匹配楼栋。",
     "本清单独立于config/pois.json，未启用真实派单；学生进入权限延续用户指定假设。"
-  ]
+  ],
+  "delivery_model": {
+    "basis": "user_instruction",
+    "delivery_unit": "building",
+    "navigation_target": "building_downstairs",
+    "includes_chunshanli_buildings": [
+      "CS-CHUNSHANG",
+      "CS-SHANNAN"
+    ],
+    "floor_or_room_required": false,
+    "indoor_navigation_enabled": false,
+    "specific_entrance_required": false,
+    "dropoff_point_requirement": "verified_outdoor_point_downstairs_connected_to_walk_network",
+    "building_outline_required": false,
+    "shared_spaces_are_separate_building_destinations": false,
+    "runtime_integration_status": "descriptive_inventory_only_not_imported_as_pois"
+  }
 }
