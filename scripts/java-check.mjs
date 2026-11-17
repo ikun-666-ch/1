@@ -49,11 +49,11 @@ try{
     }finally{await runtime.stop();}
     const bootstrap='packaged-'+randomBytes(16).toString('hex');
     runtime=await launch('qinghe_restart_check','example',true,bootstrap);
-    let owner,rider,orderId,routeBefore;
+    let owner,rider,orderId,routeBefore,admin;
     try{
       const call=(path,options)=>request(runtime.base,path,options);
       const login=async code=>(await call('/api/auth/mock-login',{method:'POST',body:{code}})).access_token;
-      owner=await login('packaged-owner-0001');rider=await login('packaged-rider-0001');const admin=await login(bootstrap);
+      owner=await login('packaged-owner-0001');rider=await login('packaged-rider-0001');admin=await login(bootstrap);
       const application=await call('/api/courier-applications',{method:'POST',token:rider,status:201,body:{student_id:'00000000000009',full_name:'示例同学',college:'示例学院',evidence_type:'enrollment_record',evidence_reference:'packaged-test-evidence'}});
       await call('/api/admin/courier-applications/'+application.id+'/review',{method:'POST',token:admin,body:{decision:'approved',expected_version:application.version,campus_student_verified:true}});
       await call('/api/couriers/me/location',{method:'POST',token:rider,body:{longitude:120.004,latitude:30.002,sequence:1}});
@@ -73,6 +73,9 @@ try{
       await call('/api/orders/'+orderId+'/deliver',{method:'POST',token:rider});
       const completed=await call('/api/orders/'+orderId+'/confirm',{method:'POST',token:owner});if(completed.status!=='completed')throw Error('Packaged lifecycle incomplete');
       console.log('Packaged JAR verified across process restart: persisted sessions, order, route, mock payment and complete delivery lifecycle.');
+      const ui=run(['node','scripts/check-live-admin.mjs'],{allow:true,input:JSON.stringify({base:runtime.base,admin,owner})});
+      if(ui.status!==0)throw Error('Packaged administrator DOM check failed: '+ui.stdout+ui.stderr);
+      console.log(ui.stdout.trim());
     }finally{await runtime.stop();}
   }
 }finally{for(const name of [mysql,redis])run(['docker','rm','-f','-v',name],{allow:true});}

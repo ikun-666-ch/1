@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ApiClient,ApiError,queryString} from '../admin/api.js';
-import {selectMode} from '../admin/entry.js';
+import {boot,selectMode} from '../admin/entry.js';
 const response=(body,status=200)=>new Response(body===null?null:JSON.stringify(body),{status});
 function storage(){const values=new Map();return {getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k),values};}
 
@@ -43,4 +43,10 @@ test('entry recognizes backend readiness and keeps a known backend out of demo f
   for(const status of [0,404,500])assert.equal(selectMode({knownBackend:true,status}),'live');
   assert.equal(selectMode({status:404}),'demo');assert.equal(selectMode({status:200,html:true}),'demo');
   assert.equal(selectMode({status:0}),'unavailable');assert.equal(selectMode({forced:'live',status:404}),'live');assert.equal(selectMode({forced:'demo',knownBackend:true,status:200}),'demo');
+});
+
+test('static build marker explicitly selects demo without probing an absent backend',async()=>{
+  let demos=0,requests=0;const win={location:{href:'https://preview.example/'},document:{querySelector:()=>({content:'static-preview'})},sessionStorage:storage()};
+  await boot({win,fetcher:async()=>{requests++;throw Error('no backend');},demo:async()=>demos++,live:()=>assert.fail('unexpected live mode')});
+  assert.equal(demos,1);assert.equal(requests,0);
 });

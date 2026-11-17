@@ -5,7 +5,8 @@ export function selectMode({forced, knownBackend, status, health, html = false})
   return status === 404 || (status === 200 && html) ? 'demo' : 'unavailable';
 }
 export async function boot({win = window, fetcher = fetch, demo = () => import('./app.js'), live = async health => (await import('./live-app.js')).startLiveApp({health})} = {}) {
-  const forced = new URL(win.location.href).searchParams.get('mode');
+  const requested = new URL(win.location.href).searchParams.get('mode');
+  const forced = requested || (win.document.querySelector('meta[name="qinghe-mode"]')?.content === 'static-preview' ? 'demo' : undefined);
   let knownBackend = false;
   try { knownBackend = win.sessionStorage.getItem('qinghe-live-seen') === 'true' || !!win.sessionStorage.getItem('qinghe-admin-session-v1'); } catch {}
   let health = null, status = 0, html = false;

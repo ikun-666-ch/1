@@ -27,7 +27,7 @@ java -Xms128m -Xmx384m -jar backend/target/campus-parcel-0.4.0.jar
 | --- | --- |
 | POST `/api/orders/quote` | 登录用户；提供 pickup_poi_id、delivery_poi_id，服务端报价 |
 | POST `/api/orders` | 登录用户；相同取送字段，可附 pickup_code、note；请求头 Idempotency-Key 必填 |
-| GET `/api/orders?status=&limit=20&offset=0` | 用户自己的订单，管理员全部；列表不含取件码 |
+| GET `/api/orders?status=&q=&limit=20&offset=0` | 用户自己的订单，管理员全部；列表不含取件码 |
 | GET `/api/orders/{id}` | 下单用户、当前分配骑手或管理员；含事件、双方评价 |
 | POST `/api/orders/{id}/mock-pay` | 仅下单用户；一次模拟扣款并触发派单，重试不重复记账 |
 | POST `/api/orders/{id}/cancel` | 下单用户或管理员；JSON `{ "reason": "..." }`，管理员取消他人订单须有原因 |
@@ -47,6 +47,11 @@ java -Xms128m -Xmx384m -jar backend/target/campus-parcel-0.4.0.jar
 | GET/PUT `/api/admin/settings` | 管理员；完整版本化配置，更新须提交expected_version |
 | GET `/api/admin/couriers` | 管理员；骑手位置、在线状态与路线版本 |
 | GET `/api/admin/couriers/{id}/route` | 管理员；指定骑手路线，支持坐标系统选项 |
+| GET `/api/admin/dispatch/routes` | 管理员；同一数据库快照下的全部骑手路线 |
+| POST `/api/admin/couriers/{id}/offline` | 管理员；原因必填，持有包裹时拒绝下线 |
+| GET `/api/admin/users?q=&limit=20&offset=0` | 管理员；脱敏用户列表 |
+| GET `/api/admin/users/{id}` | 管理员；用户状态与操作审计 |
+| PUT `/api/admin/users/{id}/state` | 管理员；disabled布尔值、reason必填；拒绝停用当前管理员及持有包裹骑手 |
 | POST `/api/admin/dispatch/replan` | 管理员；优化当前路线并重新尝试派队列 |
 | GET `/api/admin/stats` | 管理员；认证、订单状态、在线骑手、模拟净收款统计，版本缓存 |
 | GET `/api/admin/simulation-results` | 管理员；打包的离线实验参数及结果，保持合成路网标签 |
@@ -82,4 +87,6 @@ java -Xms128m -Xmx384m -jar backend/target/campus-parcel-0.4.0.jar
 - 内部及入参只用WGS84。小程序定位应请求WGS84，上图时通过 `coordinate_system=gcj02` 获取 POI/路线显示坐标；服务不提供GCJ→WGS逆转换。订单快照经纬度仍为WGS84。
 - ETA只包含路网步行，未含取件排队和服务时间；节点吸附接近距离不收费。未取件排队优先按订单创建时间及ID，不按付款时间；不设承诺配送时限。
 - 全局派单写锁和当前逐单加载适合小规模试用，尚未做生产高并发验收。未来大量在线订单需要限制批量优化范围、异步调度或分区，不能用Redis统计缓存代替这些工作。
-- 现有管理网页仍使用本地示例业务数据；后台API完成不代表页面已经联调。真实微信、支付、隐私号码、原始证件上传和小程序尚未接入。
+- Java服务根地址的管理端已经完成同源API联调；静态预览与显式demo仍独立使用浏览器示例。真实微信、支付、隐私号码、原始证件上传和小程序尚未接入。
+
+管理页面登录、部署模式、响应式与会话策略见 [admin-web.md](admin-web.md)。管理员停用账号不删除历史订单；未取件任务释放，持有包裹的骑手拒绝停用，恢复账号后需骑手自行上线。账号停用会立即阻止已有会话访问，恢复后尚未到期的既有会话可再次使用。
