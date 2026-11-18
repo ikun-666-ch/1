@@ -26,4 +26,19 @@ class CliTest {
     @Test void standaloneJavaDemoProducesRoadCoordinatesAndImage() throws Exception {CampusCli.main(new String[]{"demo-route"});var result=json.readTree(root.resolve("docs/results/route_demo.json").toFile());assertEquals("java",result.path("engine").asText());assertTrue(result.path("after").path("coordinates").size()>2);assertEquals(4,result.path("after").path("stops").size());assertNotNull(ImageIO.read(root.resolve("docs/figures/route_insertion.png").toFile()));}
     @Test void exportRealMapPreservesBoundaryAndUnverifiedStations() throws Exception {CampusCli.main(new String[]{"export-map"});var result=json.readTree(root.resolve("docs/results/campus_map.json").toFile());assertFalse(result.path("synthetic").asBoolean());assertEquals(360,result.path("coverage").path("nodes").asInt());assertEquals(77,result.path("coverage").path("campus_nodes").asInt());assertEquals(5,result.path("coverage").path("components").asInt());for(var s:result.path("stations")){assertTrue(s.path("longitude").isNull());assertFalse(s.path("routing_enabled").asBoolean());}}
     @Test void realConfigCannotRunSyntheticDeliveries() {assertThrows(IllegalArgumentException.class,()->CampusCli.main(new String[]{"simulate","--config","config/campus.yaml","--orders","2"}));}
+    @Test void amapOfflineImportDoesNotMutateLivePoisAndRefusesOverwrite() throws Exception {
+        String pois=Files.readString(root.resolve("config/pois.json"));
+        Files.writeString(root.resolve("shared-url.txt"),"https://www.amap.com/?p=SYNTHETIC_TEST,34.17508695375311,108.92204046249388,Synthetic%20test,Synthetic%20indoor%20room");
+        String[] args={"import-amap-pois","--resolved-url-file","shared-url.txt"};CampusCli.main(args);
+        Path file=root.resolve("data/eurasia/amap_candidates.geojson");var text=Files.readString(file);var candidate=json.readTree(text);
+        assertEquals(1,candidate.path("features").size());assertFalse(candidate.path("features").get(0).path("properties").path("routing_enabled").asBoolean());
+        assertEquals(pois,Files.readString(root.resolve("config/pois.json")));
+        assertThrows(FileAlreadyExistsException.class,()->CampusCli.main(args));assertEquals(text,Files.readString(file));
+        assertThrows(IllegalArgumentException.class,()->CampusCli.main(new String[]{"import-amap-pois"}));
+    }
+    @Test void invalidAmapInputCannotPublishOrReplaceBusinessConfig() throws Exception {
+        var input=root.resolve("invalid.json");Files.writeString(input,"{\"coordinate_system\":\"BD-09\",\"pois\":[]}");
+        assertThrows(IllegalArgumentException.class,()->CampusCli.main(new String[]{"import-amap-pois","--input","invalid.json"}));
+        assertFalse(Files.exists(root.resolve("data/eurasia/amap_candidates.geojson")));
+    }
 }

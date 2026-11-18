@@ -29,6 +29,18 @@ public final class Geo {
         double h=Math.pow(Math.sin(dlat/2),2)+Math.cos(Math.toRadians(p.latitude))*Math.cos(Math.toRadians(q.latitude))*Math.pow(Math.sin(dlon/2),2);
         return 6371008.8*2*Math.asin(Math.sqrt(Math.min(1,h)));
     }
+    /** Numerical inverse of our GCJ-02 approximation, for offline POI preparation only.
+     * A small numerical residual does not guarantee source data or surveying accuracy. */
+    public static Point wgs84FromGcj02(Point source) {
+        Point estimate=source;
+        for(int i=0;i<30;i++){
+            Point projected=gcj02(estimate);
+            double dx=projected.longitude-source.longitude,dy=projected.latitude-source.latitude;
+            if(Math.max(Math.abs(dx),Math.abs(dy))<1e-10)return estimate;
+            estimate=new Point(estimate.longitude-dx,estimate.latitude-dy);
+        }
+        throw new IllegalArgumentException("GCJ-02 inverse did not converge; check source coordinates");
+    }
     public static Point gcj02(Point p) {
         double lon=p.longitude,lat=p.latitude;
         if(lon<72.004||lon>137.8347||lat<.8293||lat>55.8271)return p;

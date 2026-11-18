@@ -9,6 +9,16 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class GeoTest {
     @TempDir Path temp;
+    @Test void inverseGcjMatchesKnownReferenceWithoutChangingLiveInputConvention(){
+        var p=Geo.wgs84FromGcj02(new Geo.Point(116.403372494,39.917930749));
+        assertEquals(116.397128,p.longitude(),1e-8);assertEquals(39.916527,p.latitude(),1e-8);
+        var outside=new Geo.Point(-74.006,40.7128);assertEquals(outside,Geo.wgs84FromGcj02(outside));
+    }
+    @Test void offlineInverseRoundTripsCampusAndOtherChineseLocations(){
+        for(var p:List.of(new Geo.Point(108.9186537,34.1794866),new Geo.Point(121.4737,31.2304),new Geo.Point(113.2644,23.1291))){
+            var q=Geo.wgs84FromGcj02(Geo.gcj02(p));assertTrue(Geo.meters(p,q)<0.03);
+        }
+    }
     @Test void knownCoordinateReferenceAndBoundary(){var p=Geo.gcj02(new Geo.Point(116.397128,39.916527));assertEquals(116.403372494,p.longitude(),1e-8);assertEquals(39.917930749,p.latitude(),1e-8);var outside=new Geo.Point(-74.006,40.7128);assertEquals(outside,Geo.gcj02(outside));assertThrows(IllegalArgumentException.class,()->new Geo.Point(Double.NaN,30));assertThrows(IllegalArgumentException.class,()->new Geo.Point(181,30));}
     @Test void vincentyMeterReference(){assertEquals(111319.490793,Geo.meters(new Geo.Point(0,0),new Geo.Point(1,0)),.001);assertEquals(0.,Geo.meters(new Geo.Point(120,30),new Geo.Point(120,30)));}
     @Test void crossingLinesShareIntersection() throws Exception {var input=temp.resolve("roads.json");Files.writeString(input,"""

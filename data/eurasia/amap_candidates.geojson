@@ -1,0 +1,34 @@
+{
+  "coordinate_system" : "WGS84",
+  "type" : "FeatureCollection",
+  "features" : [ {
+    "type" : "Feature",
+    "properties" : {
+      "id" : "AMAP-B0JDG4N12H",
+      "name" : "库迪咖啡(西安欧亚学院店)",
+      "source_poi_id" : "B0JDG4N12H",
+      "source_url" : "https://www.amap.com/place/B0JDG4N12H",
+      "source_address" : "东仪路8号西安欧亚学院南客厅2层",
+      "source_coordinate_system" : "GCJ-02",
+      "source_coordinates" : [ 108.92204046249388, 34.17508695375311 ],
+      "coordinate_system" : "WGS84",
+      "conversion" : "local_numerical_approximation",
+      "candidate_kind" : "source_poi_not_verified_building_dropoff",
+      "coordinates_verified" : false,
+      "dropoff_verified" : false,
+      "routing_enabled" : false,
+      "building_id" : null,
+      "nearest_node" : "2385843869",
+      "snap_distance_m" : 69.2225881437726,
+      "within_snap_limit" : true,
+      "warnings" : [ "Source POI may be indoors or a building centroid; verify a downstairs delivery point.", "Proximity to a road node does not verify walkability or access." ]
+    },
+    "geometry" : {
+      "coordinates" : [ 108.91744442728434, 34.1767350933017 ],
+      "type" : "Point"
+    }
+  } ],
+  "routing_enabled" : false,
+  "source_coordinate_system" : "GCJ-02",
+  "graph_fingerprint" : "a302244ea68e1c7be07409f3f1d38066cacf4987e1367ce1e0e90afe8862d050"
+}

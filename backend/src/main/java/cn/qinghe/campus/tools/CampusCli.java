@@ -45,6 +45,21 @@ public final class CampusCli {
         String url=System.getenv().getOrDefault("OVERPASS_URL","https://overpass-api.de/api/interpreter");String xml=request(url,"data="+URLEncoder.encode(query,StandardCharsets.UTF_8)).body();
         Path tmp=Files.createTempFile("qinghe-osm-",".osm");try{Files.writeString(tmp,xml);return GraphFormats.osm(tmp);}finally{Files.deleteIfExists(tmp);}
     }
+    void importAmapPois() throws Exception {
+        if(args.containsKey("input")==args.containsKey("resolved-url-file"))
+            throw new IllegalArgumentException("Provide exactly one of --input or --resolved-url-file");
+        JsonNode input=args.containsKey("input")?JSON.readTree(root.resolve(option("input","")).toFile()):
+                AmapPoiImporter.sharedLocation(URI.create(Files.readString(root.resolve(option("resolved-url-file",""))).trim()));
+        var graph=GraphFormats.readGraphml(configured("graph_path"));
+        var output=new LinkedHashMap<>(AmapPoiImporter.convert(input,graph,((Number)config.getOrDefault("max_snap_distance_m",100)).doubleValue()));
+        output.put("graph_fingerprint",PoiNetwork.fingerprint(configured("graph_path"),configured("graph_path")));
+        Path target=root.resolve(option("output","data/eurasia/amap_candidates.geojson")).toAbsolutePath().normalize();
+        if(!target.toString().endsWith(".geojson"))throw new IllegalArgumentException("Candidate output must end in .geojson");
+        if(Files.exists(target))throw new FileAlreadyExistsException("Candidate output exists; choose another --output");
+        Files.createDirectories(target.getParent());Path temp=Files.createTempFile(target.getParent(),"amap-candidates-",".tmp");
+        try{JSON.writeValue(temp.toFile(),output);Files.move(temp,target);}finally{Files.deleteIfExists(temp);}
+        System.out.println("Saved "+input.path("pois").size()+" Amap POI candidates in WGS84; downstairs points remain unverified, dispatch disabled.");
+    }
     void buildGraph() throws Exception {
         String source=option("source",config.get("data_source").toString());WalkingGraph graph=switch(source){case "osm"->download();case "geojson"->GraphFormats.geojson(configured("geojson_path"));default->throw new IllegalArgumentException("source must be osm or geojson");};
         Path target=configured("graph_path");Files.createDirectories(target.toAbsolutePath().getParent());Path tmp=Files.createTempFile(target.toAbsolutePath().getParent(),"graph-",".graphml");
@@ -76,8 +91,8 @@ public final class CampusCli {
         Charts.comparison(results,figures.resolve("simulation_comparison.png"),"Synthetic example | "+orders+" orders, "+couriers+" couriers | seeds "+seeds);System.out.println("Saved Java CSV, JSON and Java2D PNG figures.");
     }
     public static void main(String[] argv) throws Exception {
-        System.setProperty("java.awt.headless","true");if(argv.length==0){System.out.println("Commands: build-graph, import-campus, export-map, simulate, demo-route; --config <yaml>");return;}
+        System.setProperty("java.awt.headless","true");if(argv.length==0){System.out.println("Commands: build-graph, import-campus, import-amap-pois, export-map, simulate, demo-route; --config <yaml>");return;}
         var arguments=new LinkedHashMap<String,List<String>>();for(int i=1;i<argv.length;i++){if(!argv[i].startsWith("--"))throw new IllegalArgumentException("Expected --option");String key=argv[i].substring(2);var values=new ArrayList<String>();while(i+1<argv.length&&!argv[i+1].startsWith("--"))values.add(argv[++i]);if(values.isEmpty())throw new IllegalArgumentException("Missing option value");arguments.put(key,values);}
-        var cli=new CampusCli(argv[0],arguments);switch(argv[0]){case "build-graph"->cli.buildGraph();case "import-campus"->cli.importCampus();case "export-map"->cli.exportMap();case "simulate"->cli.simulate();case "demo-route"->cli.demo();default->throw new IllegalArgumentException("Unknown command");}
+        var cli=new CampusCli(argv[0],arguments);switch(argv[0]){case "build-graph"->cli.buildGraph();case "import-campus"->cli.importCampus();case "import-amap-pois"->cli.importAmapPois();case "export-map"->cli.exportMap();case "simulate"->cli.simulate();case "demo-route"->cli.demo();default->throw new IllegalArgumentException("Unknown command");}
     }
 }

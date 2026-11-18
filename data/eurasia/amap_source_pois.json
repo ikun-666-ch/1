@@ -1,0 +1,16 @@
+{
+  "coordinate_system": "GCJ-02",
+  "observed_on": "2026-11-17",
+  "acquisition": "user_shared_amap_link_redirect",
+  "pois": [
+    {
+      "id": "B0JDG4N12H",
+      "name": "库迪咖啡(西安欧亚学院店)",
+      "location": "108.92204046249388,34.17508695375311",
+      "address": "东仪路8号西安欧亚学院南客厅2层",
+      "source_share_url": "https://surl.amap.com/3RED4m6i19X",
+      "related_inventory_id": "LOUNGE-S",
+      "relationship": "address_reference_only_not_building_dropoff"
+    }
+  ]
+}
