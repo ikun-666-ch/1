@@ -28,11 +28,11 @@ async function setup({authenticated=true,pois=points,overrides={},demo=null,stor
     if(path==='/api/graph')return response({features:[{geometry:{type:'LineString',coordinates:[[120.004,30.002],[120.001,30.004]]}}]});
     if(path.startsWith('/api/customer/orders/')){
       const id=path.split('/')[4],order=data.orders.find(o=>o.id===id);if(!order)return response({detail:'不存在'},404);
-      if(path.endsWith('/tracking'))return response({pickup:points[0],delivery:points[2],coordinates:[[120.004,30.002],[120.001,30.004]],coordinate_system:'WGS84',path_kind:'own_order_shortest_reference',courier:order.status==='delivered'||order.status==='completed'?{display_name:'核验骑手',campus_student_verified:true,location:null,location_status:'not_shared_after_delivery'}:null});
+      if(path.endsWith('/tracking'))return response({pickup:points[0],delivery:points[2],coordinates:[[120.004,30.002],[120.001,30.004]],coordinate_system:'WGS84',path_kind:'own_order_shortest_reference',courier:order.status==='delivered'||order.status==='completed'?{display_name:'核验骑手',campus_student_verified:true,location:null,location_status:'not_shared_after_delivery'}:order.status==='delivering'?{display_name:'核验骑手',campus_student_verified:true,location:{longitude:120.004,latitude:30.002},location_at:1700000000,location_status:'available'}:null});
       if(path.endsWith('/mock-pay')){order.payment_status='paid';return response(order);}
       if(path.endsWith('/cancel')){if(['picked','delivering'].includes(order.status))return response({detail:'已取件不可取消'},409);order.status='cancelled';if(order.payment_status==='paid')order.payment_status='refunded';return response(order);}
       if(path.endsWith('/confirm')){order.status='completed';return response(order);}
-      if(path.endsWith('/reviews')){order.reviews.push({reviewer_id:'OWNER',score:body.score,comment:body.comment});return response({},201);}
+      if(path.endsWith('/reviews')){order.reviewed=true;order.can_review=false;order.reviews_published=false;return response({},201);}
       return response(order);
     }
     return response({detail:'not found'},404);
@@ -68,12 +68,39 @@ test('old quote results cannot replace the latest selection',async()=>{
 test('order filters and pagination are server requests',async()=>{const c=await setup();c.$('[data-c-filter="unpaid"]').click();await done(c);assert.ok(c.calls.some(v=>v.path.includes('filter=unpaid')));assert.ok(c.calls.every(v=>!v.path.startsWith('/api/admin/')));});
 test('cancel records a simulated refund only after confirmation',async()=>{const c=await setup();await created(c);c.data.orders[0].payment_status='paid';await c.app.load();c.$('[data-c-action="cancel"]').click();assert.equal(c.calls.filter(v=>v.path.endsWith('/cancel')).length,0);c.$('#c-cancel-form textarea').value='取件信息有误';submit(c,'c-cancel-form');await done(c);assert.equal(c.app.order.status,'cancelled');assert.equal(c.app.order.payment_status,'refunded');assert.deepEqual(c.calls.find(v=>v.path.endsWith('/cancel')).body,{reason:'取件信息有误'});});
 test('picked orders have no cancel action and delivered orders require receipt confirmation',async()=>{const c=await setup();await created(c);c.data.orders[0].status='picked';c.data.orders[0].payment_status='paid';await c.app.load();assert.equal(c.$('[data-c-action="cancel"]'),null);assert.equal(c.$('[data-c-action="confirm"]'),null);c.data.orders[0].status='delivered';await c.app.load();c.$('[data-c-action="confirm"]').click();assert.equal(c.calls.filter(v=>v.path.endsWith('/confirm')).length,0);c.$('[data-c-action="confirm-receipt"]').click();await done(c);assert.equal(c.app.order.status,'completed');});
-test('completed orders can be rated once and score is numeric',async()=>{const c=await setup();await created(c);c.data.orders[0].status='completed';c.data.orders[0].payment_status='paid';await c.app.load();c.$('[data-c-action="review"]').click();c.$('#c-review-form textarea').value='送达及时';submit(c,'c-review-form');await done(c);assert.deepEqual(c.calls.find(v=>v.path.endsWith('/reviews')).body,{score:5,comment:'送达及时'});assert.equal(c.$('[data-c-action="review"]'),null);});
-test('tracking is labelled as own-order reference and terminal GPS is absent',async()=>{const c=await setup();await created(c);c.data.orders[0].status='delivered';await c.app.load();c.$('[data-c-action="toggle-map"]').click();await done(c);assert.ok(c.$('[data-c-map] svg'));assert.ok(c.text().includes('非骑手全部配送路线'));assert.ok(c.text().includes('本单送达后停止展示骑手位置'));assert.equal(c.gps(),0);});
+test('completed orders can be rated once, and reviews appear only after both submit',async()=>{
+  const c=await setup();await created(c);
+  const order=c.data.orders[0];
+  Object.assign(order,{status:'completed',payment_status:'paid',can_review:true,reviewed:false});
+  await c.app.load();c.$('[data-c-action="review"]').click();
+  c.$('#c-review-form textarea').value='送达及时';
+  submit(c,'c-review-form');await done(c);
+  assert.deepEqual(c.calls.find(v=>v.path.endsWith('/reviews')).body,{score:5,comment:'送达及时'});
+  assert.equal(c.$('[data-c-action="review"]'),null);
+  assert.match(c.text(),/评价已提交，等骑手提交/);
+  assert.doesNotMatch(c.text(),/送达及时/);
+  order.reviews=[{reviewer_id:'OWNER',score:5,comment:'送达及时'},{reviewer_id:'RIDER',score:4,comment:'沟通及时'}];
+  order.reviews_published=true;
+  await c.app.load();
+  assert.match(c.text(),/双方评价/);
+  assert.match(c.text(),/沟通及时/);
+});
+test('the order map shows only the assigned rider and removes the marker after delivery',async()=>{
+  const c=await setup();await created(c);
+  c.data.orders[0].status='delivering';await c.app.load();
+  assert.equal(c.$('[data-c-map] circle title').textContent,'核验骑手');
+  assert.equal(c.win.document.querySelectorAll('[data-c-map] polyline').length,1,'only the fallback basemap is present');
+  c.$('[data-c-action="toggle-map"]').click();assert.equal(c.$('[data-c-map]'),null);
+  c.$('[data-c-action="toggle-map"]').click();assert.ok(c.$('[data-c-map] circle'));
+  c.data.orders[0].status='delivered';await c.app.load();
+  assert.equal(c.app.tracking.courier.location,null);
+  assert.equal(c.$('[data-c-map]'),null);
+  assert.ok(c.text().includes('本单送达后停止展示骑手位置'));
+});
 test('expired customer sessions clear private views without erasing other roles',async()=>{const c=await setup();c.win.sessionStorage.setItem('qinghe-admin-session-v1','admin-separate');c.win.sessionStorage.setItem('qinghe-rider-session-v1','rider-separate');c.api.fetcher=async()=>response({detail:'登录已失效'},401);await c.app.load();assert.equal(c.$('.c-bottom'),null);assert.ok(c.text().includes('会话已失效'));assert.equal(c.win.sessionStorage.getItem('qinghe-admin-session-v1'),'admin-separate');assert.equal(c.win.sessionStorage.getItem('qinghe-rider-session-v1'),'rider-separate');});
 test('server names and notes are escaped',async()=>{const c=await setup();await created(c);c.data.orders[0].pickup_name='<img src=x onerror=bad()>';c.data.orders[0].note='<script>bad()</script>';await c.app.load();assert.equal(c.$('.c-content img'),null);assert.equal(c.$('.c-content script'),null);assert.ok(c.text().includes('<script>bad()</script>'));});
 test('back-forward cache recovery unfreezes controls and reads state without creating again',async()=>{const c=await setup();c.app.busy=true;c.app.quoteLoading=true;c.app.lock();c.win.dispatchEvent(new c.win.Event('pagehide'));const event=new c.win.Event('pageshow');Object.defineProperty(event,'persisted',{value:true});c.win.dispatchEvent(event);await done(c);assert.equal(c.app.busy,false);assert.equal(c.app.quoteLoading,false);assert.equal(c.calls.filter(v=>v.path==='/api/customer/orders'&&v.method==='POST').length,0);});
-test('preview mode is explicit and source order labels distinguish unpaid orders',()=>{assert.equal(customerOrderLabel(base),'待模拟付款');assert.equal(customerOrderLabel({...base,payment_status:'paid'}),'等待分配');assert.equal(usablePois(points,'pickup').length,2);assert.equal(customerPreview({location:{href:'https://example/customer.html?mode=live'},document:{querySelector:()=>({content:'static-preview'})}}),false);});
+test('preview mode is explicit and source order labels distinguish unpaid orders',()=>{assert.equal(customerOrderLabel(base),'待模拟付款');assert.equal(customerOrderLabel({...base,payment_status:'paid'}),'等待接单');assert.equal(usablePois(points,'pickup').length,2);assert.equal(customerPreview({location:{href:'https://example/customer.html?mode=live'},document:{querySelector:()=>({content:'static-preview'})}}),false);});
 test('customer login accepts an ordinary user while preserving administrator and rider sessions',async()=>{const c=await setup({authenticated:false});c.win.sessionStorage.setItem('qinghe-admin-session-v1','admin-kept');c.win.sessionStorage.setItem('qinghe-rider-session-v1','rider-kept');c.$('#c-login-form [name="code"]').value='ordinary-customer-code';submit(c,'c-login-form');await done(c);assert.ok(c.$('.c-bottom'));assert.equal(c.win.sessionStorage.getItem('qinghe-customer-session-v1'),'customer-fixture-session');assert.equal(c.win.sessionStorage.getItem('qinghe-admin-session-v1'),'admin-kept');assert.equal(c.win.sessionStorage.getItem('qinghe-rider-session-v1'),'rider-kept');});
 test('read-only sample checkout never creates or pays an order',async()=>{const demo={user:{id:'DEMO',display_name:'示例同学'},pois:points,summary:{counts:{total:0}},orders:{items:[],total:0},details:{},tracking:null,graph:{features:[]},quote:{amount:2.5,distance_m:511,pricing_version:1}};const c=await setup({demo});await createForm(c);submit(c,'c-create-form');await done(c);assert.equal(c.calls.length,0);assert.equal(c.gps(),0);assert.ok(c.$('#customer-toast').textContent.includes('只读手机示例'));});
 test('a definite validation error preserves input but releases the recovery request',async()=>{const c=await setup({overrides:{'/api/customer/orders':async()=>response({detail:'取送点未启用'},422)}});await created(c);assert.equal(c.intent.read('OWNER'),null);assert.ok(c.$('.c-form-error').textContent.includes('取送点未启用'));assert.equal(c.$('#c-create-form fieldset').disabled,false);assert.equal(c.$('[name="pickup_poi_id"]').value,'P1');assert.equal(c.app.quote,null);});

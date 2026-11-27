@@ -20,9 +20,11 @@ public class BusinessController {
     @GetMapping("/api/orders/{id}") public Map<String,Object> detail(HttpServletRequest r,@PathVariable String id){return service.detail(principal(r),id);}
     @PostMapping("/api/orders/{id}/mock-pay") public Map<String,Object> pay(HttpServletRequest r,@PathVariable String id){return service.pay(principal(r),id);}
     @PostMapping("/api/orders/{id}/cancel") public Map<String,Object> cancel(HttpServletRequest r,@PathVariable String id,@Valid @RequestBody BusinessInputs.Cancel input){return service.cancel(principal(r),id,input.reason());}
-    @PostMapping("/api/orders/{id}/pickup") public Map<String,Object> pickup(HttpServletRequest r,@PathVariable String id){return service.stop(principal(r),id,Kind.PICKUP);}
+    @PostMapping("/api/orders/{id}/pickup/check") public Map<String,Object> checkPickup(HttpServletRequest r,@PathVariable String id){return service.checkStop(principal(r),id,Kind.PICKUP);}
+    @PostMapping("/api/orders/{id}/pickup") public Map<String,Object> pickup(HttpServletRequest r,@PathVariable String id,@Valid @RequestBody(required=false) BusinessInputs.StopConfirmation body){return service.stop(principal(r),id,Kind.PICKUP,body);}
     @PostMapping("/api/orders/{id}/start-delivery") public Map<String,Object> start(HttpServletRequest r,@PathVariable String id){return service.startDelivery(principal(r),id);}
-    @PostMapping("/api/orders/{id}/deliver") public Map<String,Object> deliver(HttpServletRequest r,@PathVariable String id){return service.stop(principal(r),id,Kind.DELIVERY);}
+    @PostMapping("/api/orders/{id}/deliver/check") public Map<String,Object> checkDelivery(HttpServletRequest r,@PathVariable String id){return service.checkStop(principal(r),id,Kind.DELIVERY);}
+    @PostMapping("/api/orders/{id}/deliver") public Map<String,Object> deliver(HttpServletRequest r,@PathVariable String id,@Valid @RequestBody(required=false) BusinessInputs.StopConfirmation body){return service.stop(principal(r),id,Kind.DELIVERY,body);}
     @PostMapping("/api/orders/{id}/confirm") public Map<String,Object> confirm(HttpServletRequest r,@PathVariable String id){return service.confirm(principal(r),id);}
     @PostMapping("/api/orders/{id}/reviews") @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
     public Map<String,Object> review(HttpServletRequest r,@PathVariable String id,@Valid @RequestBody BusinessInputs.Review input){return service.review(principal(r),id,input);}
@@ -44,6 +46,7 @@ public class BusinessController {
     @GetMapping("/api/admin/users/{id}") public Map<String,Object> user(@PathVariable String id){return service.user(id);}
     @PutMapping("/api/admin/users/{id}/state") public Map<String,Object> account(HttpServletRequest r,@PathVariable String id,@Valid @RequestBody BusinessInputs.AccountState input){return service.setAccountState(principal(r),id,input.disabled(),input.reason());}
 
+    @PostMapping("/api/couriers/me/offers/{id}/claim") public Map<String,Object> claim(HttpServletRequest r,@PathVariable String id){return service.claim(principal(r),id);}
     @GetMapping("/api/couriers/me/dashboard") public Map<String,Object> riderDashboard(HttpServletRequest r){return service.riderDashboard(principal(r));}
     @GetMapping("/api/couriers/me/history") public Map<String,Object> riderHistory(HttpServletRequest r,@RequestParam(defaultValue="10") @Min(1) @Max(100) int limit,@RequestParam(defaultValue="0") @Min(0) int offset,@RequestParam(defaultValue="all") String status){return service.riderHistory(principal(r),limit,offset,status);}
 

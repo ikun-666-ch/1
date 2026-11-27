@@ -1,10 +1,14 @@
+import {bindPhoneCode,phoneLoginForm} from './phone-login.js';
+import {openProfile} from './profile.js';
+import {openWallet} from './wallet.js';
+import {pageLinks} from './page-links.js';
 import {ApiClient, ApiError, queryString} from './api.js';
 import {escapeText as esc} from './campus-map.js';
-import {mountLiveMap, routeColors} from './live-map.js';
+import {mountLiveMap} from './live-map.js';
 import {csvCell} from './model.js';
 
 const statuses = {pending:'待分配',accepted:'已接单',picked:'已取件',delivering:'配送中',delivered:'已送达',completed:'已确认完成',cancelled:'已取消'};
-const nav = [['overview','总览','工作台总览'],['orders','订单','订单管理'],['couriers','骑手','代取人管理'],['users','用户','用户管理'],['routes','路线','路线调度'],['pois','点位','校园点位'],['simulation','实验','仿真评估'],['settings','设置','系统设置']];
+const nav = [['overview','总览','工作台总览'],['orders','订单','订单管理'],['couriers','骑手','代取人管理'],['users','用户','用户管理'],['locations','定位','骑手位置'],['pois','点位','校园点位'],['simulation','实验','仿真评估'],['settings','设置','系统设置']];
 const truth = value => value === true || value === 1;
 const money = value => '¥' + Number(value || 0).toFixed(2);
 const distance = value => Number(value) >= 1000 ? (Number(value) / 1000).toFixed(2) + ' km' : Math.round(Number(value) || 0) + ' m';
@@ -17,9 +21,9 @@ const field = (label,name,value='',attrs='') => `<label class="live-field"><span
 
 export class LiveApp {
   constructor({win = window, health = null, client} = {}) {
-    this.win=win;this.doc=win.document;this.root=this.doc.querySelector('#app');this.overlay=this.doc.querySelector('#overlay');
+    this.win=win;this.doc=win.document;this.links=pageLinks(this.doc);this.root=this.doc.querySelector('#app');this.overlay=this.doc.querySelector('#overlay');
     this.api=client || new ApiClient({fetcher:win.fetch.bind(win),storage:win.sessionStorage});
-    this.api.onExpired=()=>this.expire();this.health=health;this.user=null;
+    this.api.onExpired=()=>this.expire();bindPhoneCode(this.root,this.api);this.health=health;this.user=null;
     this.page='overview';this.filter='';this.query='';this.offset=0;this.limit=20;this.menu=false;
     this.payload={};this.busy=false;this.loading=false;this.error='';this.sequence=0;this.modalSequence=0;this.selectedCourier='all';this.editPoi=null;
     this.root.classList.add('live');this.bind();
@@ -30,7 +34,7 @@ export class LiveApp {
     this.win.clearTimeout(this.toastTimer);this.toastTimer=this.win.setTimeout(()=>node.classList.remove('show'),4500);
   }
   async start() {
-    this.root.innerHTML='<div class="connection-screen"><h1>青禾速递</h1><p>正在验证后台连接…</p></div>';
+    this.root.innerHTML='<div class="connection-screen"><h1>野猪代取</h1><p>正在验证后台连接…</p></div>';
     try {
       this.health=await this.api.request('/health',{auth:false});
       if(this.health.scope!=='identity-and-orders-api')throw new ApiError(0,'当前地址没有可用的 Java 业务服务');
@@ -43,28 +47,28 @@ export class LiveApp {
     return this;
   }
   loginScreen(message='') {
-    this.map?.remove();this.map=null;this.closeModal();
+    this.win.clearTimeout(this.locationTimer);this.map?.remove();this.map=null;this.closeModal();
     const connected=this.health?.status==='ok';
-    this.root.innerHTML=`<div class="live-login-layout"><section class="live-login-intro"><a class="brand" href="?mode=demo"><span class="brand-icon">青</span><span>青禾速递<small>CAMPUS DELIVERY</small></span></a><span class="eyebrow">XI'AN EURASIA UNIVERSITY</span><h1>每一程，<br>都在有序发生。</h1><p>西安欧亚学院校园配送管理工作台</p><div class="login-road" aria-hidden="true"><span></span><span></span><span></span></div><small>订单 · 学生认证 · 校园路线</small></section><section class="live-login-card"><span class="eyebrow">ADMINISTRATOR</span><h2>登录管理后台</h2><p class="muted">${connected?'连接已建立，使用管理员会话进入。':'先连接业务服务，再进入工作台。'}</p><div class="live-notice ${message?'':'hidden'}" id="login-message" role="alert">${esc(message)}</div>${connected&&this.health.mock_login_enabled?`<form id="live-login-form" class="live-form">${field('管理员开发登录 code','code','','type="password" required minlength="8" maxlength="200" autocomplete="off"')}<p class="muted">开发模拟登录，仅 bootstrap 管理员账号可进入。正式微信登录尚未接入。</p><button class="btn primary" type="submit">进入工作台</button></form>`:''}${connected?`<details ${this.health.mock_login_enabled?'':'open'}><summary>使用已有管理员会话</summary><form id="live-token-form" class="live-form">${field('访问令牌','token','','type="password" required autocomplete="off"')}<button class="btn primary" type="submit">验证并进入</button></form></details>`:''}<div class="login-links"><a href="./customer.html">进入手机用户端 →</a><a href="./rider.html">进入手机骑手端 →</a>${button('重新连接','retry')}<a href="?mode=demo">查看独立示例 →</a></div><p class="muted">会话仅保存在当前标签页。此页面不会把示例数据写入后台。</p></section></div>`;
+    this.root.innerHTML=`<div class="live-login-layout"><section class="live-login-intro"><a class="brand" href="?mode=demo"><span class="brand-icon" aria-hidden="true">🐗</span><span>野猪代取<small>CAMPUS DELIVERY</small></span></a><span class="eyebrow">XI'AN EURASIA UNIVERSITY</span><h1>每一程，<br>都在有序发生。</h1><p>西安欧亚学院校园配送管理工作台</p><div class="login-road" aria-hidden="true"><span></span><span></span><span></span></div><small>订单 · 学生认证 · 骑手位置</small></section><section class="live-login-card"><span class="eyebrow">ADMINISTRATOR</span><h2>登录管理后台</h2><p class="muted">${connected?'请使用管理员账号登录。':'先连接业务服务，再进入工作台。'}</p><div class="live-notice ${message?'':'hidden'}" id="login-message" role="alert">${esc(message)}</div>${connected?`<form id="live-password-form" class="live-form">${field('账号','username','','required maxlength="50" autocomplete="username" autocapitalize="none" spellcheck="false"')}${field('密码','password','','type="password" required maxlength="128" autocomplete="current-password"')}<button class="btn primary" type="submit">进入工作台</button></form>`:''}${this.health?.phone_login_enabled?phoneLoginForm('live'):''}${connected&&this.health.mock_login_enabled?`<form id="live-login-form" class="live-form">${field('管理员开发登录 code','code','','type="password" required minlength="8" maxlength="200" autocomplete="off"')}<p class="muted">开发模拟登录，仅 bootstrap 管理员账号可进入。正式微信登录尚未接入。</p><button class="btn primary" type="submit">进入工作台</button></form>`:''}<div class="login-links"><a href="${this.links.customer}">进入手机用户端 →</a><a href="${this.links.rider}">进入手机骑手端 →</a>${button('重新连接','retry')}<a href="?mode=demo">查看独立示例 →</a></div><p class="muted">会话仅保存在当前标签页。此页面不会把示例数据写入后台。</p></section></div>`;
   }
-  expire() {
+  expire(message='登录已过期，请重新登录') {
     this.sequence++;this.modalSequence++;this.abort?.abort();this.user=null;this.payload={};this.loading=false;this.busy=false;
-    this.loginScreen('登录已过期，请重新登录');
+    this.loginScreen(message);
   }
   async load() {
     if(!this.user)return;
-    this.abort?.abort();this.abort=new AbortController();const seq=++this.sequence;
+    this.win.clearTimeout(this.locationTimer);this.abort?.abort();this.abort=new AbortController();const seq=++this.sequence;
     this.loading=true;this.error='';this.payload={};this.render();
     const get=path=>this.api.request(path,{signal:this.abort.signal});
     const table=queryString({limit:this.limit,offset:this.offset,q:this.query,status:this.filter||undefined});
     try {
       let data;
       switch(this.page){
-        case 'overview': {const [stats,orders,graph,pois,couriers,routes]=await Promise.all([get('/api/admin/stats'),get('/api/orders?limit=5&offset=0'),get('/api/graph'),get('/api/admin/pois'),get('/api/admin/couriers'),get('/api/admin/dispatch/routes')]);data={stats,orders,graph,pois,couriers,routes};break;}
+        case 'overview': {const [stats,orders,graph,couriers]=await Promise.all([get('/api/admin/stats'),get('/api/orders?limit=5&offset=0'),get('/api/graph'),get('/api/admin/couriers')]);data={stats,orders,graph,couriers};break;}
         case 'orders': data={orders:await get('/api/orders?'+table)};break;
         case 'users': data={users:await get('/api/admin/users?'+queryString({limit:this.limit,offset:this.offset,q:this.query}))};break;
         case 'couriers': data=this.filter==='approved'?{couriers:await get('/api/admin/couriers')}:{applications:await get('/api/admin/courier-applications?'+queryString({limit:this.limit,offset:this.offset,status:this.filter||'pending'}))};break;
-        case 'routes': {const [graph,pois,couriers,routes]=await Promise.all([get('/api/graph'),get('/api/admin/pois'),get('/api/admin/couriers'),get('/api/admin/dispatch/routes')]);data={graph,pois,couriers,routes};break;}
+        case 'locations': {const [graph,couriers]=await Promise.all([get('/api/graph'),get('/api/admin/couriers')]);data={graph,couriers};break;}
         case 'pois': {const [graph,pois]=await Promise.all([get('/api/graph'),get('/api/admin/pois')]);data={graph,pois};break;}
         case 'settings': {const [settings,capabilities]=await Promise.all([get('/api/admin/settings'),get('/api/admin/capabilities')]);data={settings,capabilities};break;}
         case 'simulation': data={simulation:await get('/api/admin/simulation-results')};break;
@@ -83,24 +87,58 @@ export class LiveApp {
     this.map?.remove();this.map=null;
     const label=nav.find(n=>n[0]===this.page)?.[2] || '工作台';
     const content=this.loading?'<div class="panel" aria-busy="true">'+empty('正在读取后台数据…')+'</div>':this.error?`<div class="panel">${empty(this.error)}<div class="live-panel-actions">${button('重新加载','refresh','primary')}</div></div>`:this.content();
-    this.root.innerHTML=`<div class="mobile-shade ${this.menu?'visible':''}" data-live-action="menu"></div><aside class="sidebar ${this.menu?'open':''}"><a href="/" class="brand"><span class="brand-icon">青</span><span>青禾速递<small>CAMPUS DELIVERY</small></span></a><div class="workspace"><span class="school-icon">欧</span><span>西安欧亚学院<small>系统管理员</small></span></div><div class="nav-label">校园运营</div><nav>${nav.map(([id,ic,name])=>`<button class="nav-item ${this.page===id?'active':''}" data-live-nav="${id}"><span class="live-nav-icon">${ic}</span><span>${name}</span>${this.page===id?'<b></b>':''}</button>`).join('')}</nav><div class="sidebar-bottom"><div class="help-card"><b>有据可查，有序配送</b><p>核准真实取送入口后<br>再开放校园派单。</p><a href="/docs" target="_blank" rel="noopener">查看接口文档 ↗</a></div><div class="sidebar-foot"><span class="live-dot"></span> 已连接 Java / MySQL</div></div></aside><div class="main-shell"><header class="topbar"><div class="breadcrumb"><button class="icon-btn mobile-menu" data-live-action="menu" aria-label="打开导航">☰</button><span>管理控制台</span><span>›</span><strong>${label}</strong></div><div class="top-actions"><span class="live-connection"><i class="live-dot"></i>${this.error?'数据读取失败':this.health?.data_mode==='example'?'已连接 · 示例库':'已连接 · 业务后台'}</span><span class="top-divider"></span><span class="avatar admin-avatar">管</span><span class="live-profile">${esc(this.user.display_name)}</span><button class="btn small" data-live-action="logout">退出</button></div></header><main><div class="page-heading"><div><div class="eyebrow">CAMPUS OPERATIONS</div><h1 tabindex="-1">${label}</h1><p>${{overview:'从实际业务记录了解校园配送运行情况。',orders:'查看取送进度与订单处理记录。',couriers:'核验本校学生身份，管理校园配送运力。',users:'账号状态由服务端校验，管理操作保留原因。',routes:'依据本地路网，查看各代取人的当前规划。',pois:'先核实入口与来源，再启用取送点位。',settings:'维护配送容量、步行速度与计价规则。',simulation:'查看已运行的算法实验，不与运营数据混用。'}[this.page]}</p></div><div class="heading-actions">${button('刷新数据','refresh')}</div></div>${this.health?.data_mode==='example'?'<div class="live-notice">当前连接的是虚构示例路网数据库，操作会写入该开发数据库，不代表真实校园配送。</div>':''}${content}<footer><span>© 2026 青禾速递 · 西安欧亚学院</span><span>MySQL 业务数据 · ${this.updatedAt?'最近读取 '+time(this.updatedAt):'连接中'}</span></footer></main></div>`;
+    this.root.innerHTML=`<div class="mobile-shade ${this.menu?'visible':''}" data-live-action="menu"></div><aside class="sidebar ${this.menu?'open':''}"><a href="${this.links.admin}" class="brand"><span class="brand-icon" aria-hidden="true">🐗</span><span>野猪代取<small>CAMPUS DELIVERY</small></span></a><div class="workspace"><span class="school-icon">欧</span><span>西安欧亚学院<small>系统管理员</small></span></div><div class="nav-label">校园运营</div><nav>${nav.map(([id,ic,name])=>`<button class="nav-item ${this.page===id?'active':''}" data-live-nav="${id}"><span class="live-nav-icon">${ic}</span><span>${name}</span>${this.page===id?'<b></b>':''}</button>`).join('')}</nav><div class="sidebar-bottom"><div class="help-card"><b>有据可查，有序配送</b><p>核准真实取送入口后<br>再开放校园派单。</p><a href="/docs" target="_blank" rel="noopener">查看接口文档 ↗</a></div><div class="sidebar-foot"><span class="live-dot"></span> 已连接 Java / MySQL</div></div></aside><div class="main-shell"><header class="topbar"><div class="breadcrumb"><button class="icon-btn mobile-menu" data-live-action="menu" aria-label="打开导航">☰</button><span>管理控制台</span><span>›</span><strong>${label}</strong></div><div class="top-actions">${button('个人中心','profile','small')}${this.health?.wallet_enabled?button('钱包','wallet','small'):''}<span class="live-connection"><i class="live-dot"></i>${this.error?'数据读取失败':this.health?.data_mode==='example'?'已连接 · 示例库':'已连接 · 业务后台'}</span><span class="top-divider"></span><span class="avatar admin-avatar">管</span><span class="live-profile">${esc(this.user.display_name)}</span><button class="btn small" data-live-action="logout">退出</button></div></header><main><div class="page-heading"><div><div class="eyebrow">CAMPUS OPERATIONS</div><h1 tabindex="-1">${label}</h1><p>${{overview:'从实际业务记录了解校园配送运行情况。',orders:'查看取送进度与订单处理记录。',couriers:'核验本校学生身份，管理校园配送运力。',users:'账号状态由服务端校验，管理操作保留原因。',locations:'查看在线骑手最近上报的位置。',pois:'先核实入口与来源，再启用取送点位。',settings:'维护配送容量、步行速度与计价规则。',simulation:'查看已运行的算法实验，不与运营数据混用。'}[this.page]}</p></div><div class="heading-actions">${button('刷新数据','refresh')}</div></div>${this.health?.data_mode==='example'?'<div class="live-notice">当前连接的是虚构示例路网数据库，操作会写入该开发数据库，不代表真实校园配送。</div>':''}${content}<footer><span>© 2026 野猪代取 · 西安欧亚学院</span><span>MySQL 业务数据 · ${this.updatedAt?'最近读取 '+time(this.updatedAt):'连接中'}</span></footer></main></div>`;
     const container=this.$('[data-live-map]');
-    if(container)this.map=mountLiveMap(container,{graph:this.payload.graph,pois:this.payload.pois?.items,couriers:this.payload.couriers?.items,routes:this.mapRoutes(),onPick:this.page==='pois'?point=>this.pickPoint(point):undefined});
+    const editingPoi=this.page==='pois';
+    this.$('#live-poi-form')?.addEventListener('submit',event=>this.savePoi(event));
+    if(container)this.map=mountLiveMap(container,{
+      amapKey:this.health?.amap_js_key,graph:this.payload.graph,pois:this.payload.pois?.items,
+      couriers:editingPoi?[]:this.locatedCouriers(),showRoads:editingPoi,
+      onProviderChange:()=>{const note=this.$('[data-map-credits]');if(note)note.textContent='高德底图';},
+      onPick:editingPoi?point=>this.pickPoint(point):undefined
+    });
+    this.scheduleLocations();
   }
-  mapRoutes() {const routes=this.payload.routes?.items || [];return this.page==='routes'&&this.selectedCourier!=='all'?routes.filter(r=>r.courier_id===this.selectedCourier):routes;}
+  locatedCouriers() {
+    const couriers=this.payload.couriers?.items||[];
+    return couriers.filter(c=>truth(c.online)&&!truth(c.disabled)&&Number.isFinite(c.longitude)&&Number.isFinite(c.latitude)
+      &&(this.page!=='locations'||this.selectedCourier==='all'||c.user_id===this.selectedCourier));
+  }
+  scheduleLocations() {
+    this.win.clearTimeout(this.locationTimer);
+    if(!this.user||!this.payload.couriers||!['overview','locations'].includes(this.page))return;
+    this.locationTimer=this.win.setTimeout(async()=>{
+      const sequence=this.sequence;
+      if(this.doc.visibilityState!=='hidden'&&!this.busy&&!this.overlay.firstChild){
+        try {
+          const couriers=await this.api.request('/api/admin/couriers',{signal:this.abort.signal});
+          if(sequence!==this.sequence||!this.user)return;
+          if(!this.busy&&!this.overlay.firstChild&&JSON.stringify(couriers.items)!==JSON.stringify(this.payload.couriers.items)){
+            this.payload.couriers=couriers;
+            this.render();
+            return;
+          }
+        } catch(error) {
+          if(sequence!==this.sequence||!this.user)return;
+          if(error.status===401||error.status===403){this.expire();return;}
+        }
+      }
+      this.scheduleLocations();
+    },10000);
+  }
   content() {
-    switch(this.page){case 'overview':return this.overview();case 'orders':return this.orders();case 'users':return this.users();case 'couriers':return this.couriers();case 'routes':return this.routes();case 'pois':return this.pois();case 'settings':return this.settings();case 'simulation':return this.simulation();default:return '';}
+    switch(this.page){case 'overview':return this.overview();case 'orders':return this.orders();case 'users':return this.users();case 'couriers':return this.couriers();case 'locations':return this.locations();case 'pois':return this.pois();case 'settings':return this.settings();case 'simulation':return this.simulation();default:return '';}
   }
   panel(title,body,action='') {return `<section class="panel"><div class="panel-head"><h2>${title}</h2>${action}</div>${body}</section>`;}
   overview() {
     const s=this.payload.stats || {}, counts=s.orders || {};const total=Object.values(counts).reduce((a,b)=>a+Number(b),0);
-    const cards=[['累计订单',total,'包括未付款和已取消订单'],['进行中',Number(counts.accepted||0)+Number(counts.picked||0)+Number(counts.delivering||0),'待分配 '+(counts.pending||0)+' 单'],['在线代取人',s.online_couriers||0,'已认证 '+(s.verified_couriers||0)+' 人'],['模拟净收款',money(s.mock_net_collected),'模拟扣款减去模拟退款']];
+    const cards=[['累计订单',total,'包括未付款和已取消订单'],['进行中',Number(counts.accepted||0)+Number(counts.picked||0)+Number(counts.delivering||0),'待分配 '+(counts.pending||0)+' 单'],['在线代取人',s.online_couriers||0,'已认证 '+(s.verified_couriers||0)+' 人'],this.health?.wallet_enabled?['钱包支付额',money(s.wallet_paid_total),'平台抽成 '+money(s.platform_commission_total)]:['模拟净收款',money(s.mock_net_collected),'模拟扣款减去模拟退款']];
     const days=s.daily_orders || [], max=Math.max(1,...days.map(d=>d.count));
     const xy=(d,i)=>`${40+i*85},${165-130*d.count/max}`;
     const trend=`<svg viewBox="0 0 600 210" class="trend-chart" role="img" aria-label="北京时间最近七天实际订单趋势"><path d="M35 165H580" stroke="#dbe5df"/><polyline points="${days.map(xy).join(' ')}" fill="none" stroke="#19866a" stroke-width="3"/>${days.map((d,i)=>`<circle cx="${40+i*85}" cy="${165-130*d.count/max}" r="4" fill="#19866a"/><text x="${40+i*85}" y="${153-130*d.count/max}" text-anchor="middle" font-size="12" fill="#38584b">${Number(d.count)}</text><text x="${40+i*85}" y="195" text-anchor="middle" font-size="11" fill="#85988e">${esc(d.date.slice(5))}</text>`).join('')}</svg>`;
-    return `<div class="welcome-banner live-welcome"><div class="banner-content"><span class="banner-tag">CAMPUS DELIVERY</span><h2>把每一单，送到合适的位置。</h2><p>当前有 <b>${counts.pending||0}</b> 单待分配，<b>${s.applications?.pending||0}</b> 份学生认证待审核。</p><button class="btn primary" data-live-nav="couriers">处理认证申请 →</button></div><div class="live-banner-art" aria-hidden="true">⌁<span>EU</span></div></div><div class="stats-grid">${cards.map(([name,value,sub])=>`<article class="stat-card"><div class="stat-top"><span>${name}</span></div><div class="stat-number">${value}</div><div class="stat-bottom">${sub}</div></article>`).join('')}</div><div class="live-two-cols">${this.panel('近七天订单',trend,'<span class="muted">北京时间 · 创建订单数</span>')}${this.panel('订单状态',`<div class="live-status-list">${Object.entries(statuses).map(([id,name])=>`<div><span>${name}</span><b>${counts[id]||0}</b><meter min="0" max="${Math.max(1,total)}" value="${counts[id]||0}"></meter></div>`).join('')}</div>`)}</div>${this.panel('校园配送地图',this.mapMarkup(),'<button class="btn small" data-live-nav="routes">查看调度 →</button>')}${this.panel('最近订单',this.orderRows(this.payload.orders?.items || []),'<button class="btn small" data-live-nav="orders">全部订单 →</button>')}<p class="muted">统计缓存最长15秒；在线状态不等于位置仍然新鲜，派单会再次检查位置。</p>`;
+    return `<div class="welcome-banner live-welcome"><div class="banner-content"><span class="banner-tag">CAMPUS DELIVERY</span><h2>把每一单，送到合适的位置。</h2><p>当前有 <b>${counts.pending||0}</b> 单待分配，<b>${s.applications?.pending||0}</b> 份学生认证待审核。</p><button class="btn primary" data-live-nav="couriers">处理认证申请 →</button></div><div class="live-banner-art" aria-hidden="true">⌁<span>EU</span></div></div><div class="stats-grid">${cards.map(([name,value,sub])=>`<article class="stat-card"><div class="stat-top"><span>${name}</span></div><div class="stat-number">${value}</div><div class="stat-bottom">${sub}</div></article>`).join('')}</div><div class="live-two-cols">${this.panel('近七天订单',trend,'<span class="muted">北京时间 · 创建订单数</span>')}${this.panel('订单状态',`<div class="live-status-list">${Object.entries(statuses).map(([id,name])=>`<div><span>${name}</span><b>${counts[id]||0}</b><meter min="0" max="${Math.max(1,total)}" value="${counts[id]||0}"></meter></div>`).join('')}</div>`)}</div>${this.panel('骑手位置',this.mapMarkup(),'<button class="btn small" data-live-nav="locations">查看位置 →</button>')}${this.panel('最近订单',this.orderRows(this.payload.orders?.items || []),'<button class="btn small" data-live-nav="orders">全部订单 →</button>')}<p class="muted">统计缓存最长15秒；在线状态不等于位置仍然新鲜，派单会再次检查位置。</p>`;
   }
-  mapMarkup() {return `<div class="live-map" data-live-map></div><p class="live-map-note">${this.payload.graph?.example?'合成示例路网':'© OpenStreetMap contributors / ODbL'} · WGS84 · 仅显示已核准点位与实际上报位置</p>`;}
+  mapMarkup() {return `<div class="live-map" data-live-map></div><p class="live-map-note" data-map-credits>${this.payload.graph?.example?'合成示例路网':'© OpenStreetMap contributors / ODbL'}</p>`;}
   searchForm(id,placeholder) {return `<form class="live-search" id="${id}"><input name="query" aria-label="${placeholder}" placeholder="${placeholder}" maxlength="100" value="${esc(this.query)}"><button class="btn" type="submit">查询</button></form>`;}
   pager(total) {return `<div class="live-pagination"><span>共 ${Number(total)||0} 条 · 第 ${Math.floor(this.offset/this.limit)+1} 页</span><button class="btn small" data-live-action="previous" ${this.offset===0?'disabled':''}>上一页</button><button class="btn small" data-live-action="next" ${this.offset+this.limit>=Number(total)?'disabled':''}>下一页</button></div>`;}
   orders() {
@@ -109,24 +147,25 @@ export class LiveApp {
   }
   orderRows(items) {
     if(!items.length)return empty('暂无订单记录');
-    return `<div class="table-scroll live-desktop"><table class="orders-table"><thead><tr><th>订单号 / 创建时间</th><th>取件 → 送达</th><th>金额 / 支付</th><th>状态</th><th>操作</th></tr></thead><tbody>${items.map(o=>`<tr><td><button class="live-text-button" data-live-order="${esc(o.id)}" title="${esc(o.id)}">${esc(short(o.id))}</button><small>${time(o.created_at)}</small></td><td>${esc(o.pickup_name)}<small>→ ${esc(o.delivery_name)}</small></td><td>${money(o.amount)}<small>${{unpaid:'未付款',paid:'已模拟付款',refunded:'已模拟退款'}[o.payment_status]||esc(o.payment_status)}</small></td><td>${badge(o.status)}</td><td><button class="btn small" data-live-order="${esc(o.id)}">查看</button></td></tr>`).join('')}</tbody></table></div><div class="live-mobile">${items.map(o=>`<article class="mobile-order-card"><div class="live-card-heading"><button class="live-text-button" data-live-order="${esc(o.id)}">${esc(short(o.id))}</button>${badge(o.status)}</div><p>${esc(o.pickup_name)} → ${esc(o.delivery_name)}</p><div class="live-card-heading"><span>${money(o.amount)} · ${time(o.created_at)}</span><button class="btn small" data-live-order="${esc(o.id)}">查看</button></div></article>`).join('')}</div>`;
+    return `<div class="table-scroll live-desktop"><table class="orders-table"><thead><tr><th>订单号 / 创建时间</th><th>取件 → 送达</th><th>金额 / 支付</th><th>状态</th><th>操作</th></tr></thead><tbody>${items.map(o=>`<tr><td><button class="live-text-button" data-live-order="${esc(o.id)}" title="${esc(o.id)}">${esc(short(o.id))}</button><small>${time(o.created_at)}</small></td><td>${esc(o.pickup_name)}<small>→ ${esc(o.delivery_name)}</small></td><td>${money(o.amount)}<small>${{unpaid:'未付款',paid:'已付款',refunded:'已退款'}[o.payment_status]||esc(o.payment_status)}</small></td><td>${badge(o.status)}</td><td><button class="btn small" data-live-order="${esc(o.id)}">查看</button></td></tr>`).join('')}</tbody></table></div><div class="live-mobile">${items.map(o=>`<article class="mobile-order-card"><div class="live-card-heading"><button class="live-text-button" data-live-order="${esc(o.id)}">${esc(short(o.id))}</button>${badge(o.status)}</div><p>${esc(o.pickup_name)} → ${esc(o.delivery_name)}</p><div class="live-card-heading"><span>${money(o.amount)} · ${time(o.created_at)}</span><button class="btn small" data-live-order="${esc(o.id)}">查看</button></div></article>`).join('')}</div>`;
   }
   couriers() {
     const approved=this.filter==='approved';
     const tabs=`<div class="tabs live-tabs">${[['pending','待审核'],['approved','已认证代取人'],['rejected','已驳回']].map(([id,label])=>`<button class="${(this.filter||'pending')===id?'active':''}" data-live-filter="${id}">${label}</button>`).join('')}</div>`;
-    if(!approved){const data=this.payload.applications;return this.panel('学生认证申请',tabs+(!data.items.length?empty('暂无'+(this.filter==='rejected'?'已驳回':'待审核')+'申请'):`<div class="live-card-grid">${data.items.map(a=>`<article class="courier-card"><div class="live-card-heading"><h3>${esc(a.full_name)}</h3><span class="muted">${a.status==='pending'?'待审核':'已驳回'}</span></div><p>${esc(a.college)}</p><p>学号 ${esc(a.student_id_masked)}</p><p class="muted">${time(a.submitted_at)}</p><button class="btn primary" data-live-application="${esc(a.id)}">查看申请</button></article>`).join('')}</div>`)+this.pager(data.total));}
+    if(!approved){const data=this.payload.applications;return this.panel('学生认证申请',tabs+(!data.items.length?empty('暂无'+(this.filter==='rejected'?'已驳回':'待审核')+'申请'):`<div class="live-card-grid">${data.items.map(a=>`<article class="courier-card"><div class="live-card-heading"><h3>${esc(a.purpose==='student'?a.display_name:a.full_name)}</h3><span class="muted">${a.status==='pending'?'待审核':'已驳回'}</span></div><p>${a.purpose==='student'?'用户学号认证':'骑手认证 · '+esc(a.college)}</p><p>学号 ${esc(a.student_id_masked)}</p><p class="muted">${time(a.submitted_at)}</p><button class="btn primary" data-live-application="${esc(a.id)}">查看申请</button></article>`).join('')}</div>`)+this.pager(data.total));}
     const items=this.payload.couriers.items;
-    return this.panel('已认证运力',tabs+(!items.length?empty('尚无通过认证的代取人'):`<div class="live-card-grid">${items.map(c=>`<article class="courier-card"><div class="live-card-heading"><h3>${esc(c.display_name)}</h3><span class="status ${truth(c.online)?'accepted':'cancelled'}">${truth(c.online)?'在线':'离线'}</span></div><p>持有 ${Number(c.load_count)} 单 · 未送达任务 ${Number(c.task_count)} 单</p><p class="muted">${c.location_at?'最近位置 '+time(c.location_at):'尚未上报位置'}</p><div class="live-card-heading"><button class="btn small" data-live-route="${esc(c.user_id)}">查看路线</button>${truth(c.online)?`<button class="btn small" data-live-offline="${esc(c.user_id)}">让其下线</button>`:''}</div></article>`).join('')}</div>`));
+    return this.panel('已认证运力',tabs+(!items.length?empty('尚无通过认证的代取人'):`<div class="live-card-grid">${items.map(c=>`<article class="courier-card"><div class="live-card-heading"><h3>${esc(c.display_name)}</h3><span class="status ${truth(c.online)?'accepted':'cancelled'}">${truth(c.online)?'在线':'离线'}</span></div><p>持有 ${Number(c.load_count)} 单 · 未送达任务 ${Number(c.task_count)} 单</p><p class="muted">${c.location_at?'最近位置 '+time(c.location_at):'尚未上报位置'}</p><div class="live-card-heading"><button class="btn small" data-live-location="${esc(c.user_id)}">查看位置</button>${truth(c.online)?`<button class="btn small" data-live-offline="${esc(c.user_id)}">让其下线</button>`:''}</div></article>`).join('')}</div>`));
   }
   users() {
     const data=this.payload.users;
-    return this.panel('用户账号',`<div class="live-toolbar">${this.searchForm('user-query','按用户ID或昵称查询')}</div>${!data.items.length?empty('暂无匹配用户'):`<div class="live-user-list">${data.items.map(u=>`<article class="live-user-row"><span class="avatar admin-avatar">${esc(u.display_name?.slice(0,1)||'用')}</span><div><b>${esc(u.display_name)}</b><small>${esc(short(u.id))} · ${u.role==='admin'?'管理员':truth(u.campus_student_verified)?'认证代取人':'普通用户'}</small></div><span class="status ${truth(u.disabled)?'cancelled':'completed'}">${truth(u.disabled)?'已停用':'可用'}</span><button class="btn small" data-live-user="${esc(u.id)}">管理</button></article>`).join('')}</div>`}${this.pager(data.total)}`);
+    return this.panel('用户账号',`<div class="live-toolbar">${this.searchForm('user-query','按用户ID或昵称查询')}</div>${!data.items.length?empty('暂无匹配用户'):`<div class="live-user-list">${data.items.map(u=>`<article class="live-user-row"><span class="avatar admin-avatar">${esc(u.display_name?.slice(0,1)||'用')}</span><div><b>${esc(u.display_name)}</b><small>${esc(short(u.id))} · ${u.role==='admin'?'管理员':u.role==='courier'?'骑手':truth(u.courier_student_verified)?'认证代取人':truth(u.campus_student_verified)?'已认证学生':'普通用户'}</small></div><span class="status ${truth(u.disabled)?'cancelled':'completed'}">${truth(u.disabled)?'已停用':'可用'}</span><button class="btn small" data-live-user="${esc(u.id)}">管理</button></article>`).join('')}</div>`}${this.pager(data.total)}`);
   }
-  routes() {
-    const selected=this.mapRoutes(),couriers=this.payload.couriers.items;
-    const toolbar=`<div class="live-toolbar"><label>查看路线 <select id="live-route-select"><option value="all">全部代取人</option>${couriers.map(c=>`<option value="${esc(c.user_id)}" ${this.selectedCourier===c.user_id?'selected':''}>${esc(c.display_name)}</option>`).join('')}</select></label>${button('重新规划','replan','primary')}</div>`;
-    const summaries=selected.map((r,i)=>{const c=couriers.find(c=>c.user_id===r.courier_id);return `<article class="live-route-card"><div class="live-card-heading"><h3><i class="route-color" style="background:${routeColors[i%routeColors.length]}"></i>${esc(c?.display_name||short(r.courier_id))}</h3><span>${r.stops.length} 站</span></div><p>${distance(r.total_distance_m)} · 预计 ${Math.ceil(r.estimated_duration_s/60)} 分钟</p>${r.location_stale?'<p class="live-warning">位置已过期，暂停接新单</p>':''}<small class="muted">路线版本 ${r.route_version}</small>${this.selectedCourier==='all'?`<p><button class="btn small" data-live-route="${esc(r.courier_id)}">查看停靠点</button></p>`:`<ol class="live-stops">${r.stops.map(s=>`<li><span>${s.kind==='pickup'?'取件':'送达'} · <button class="live-text-button" data-live-order="${esc(s.order_id)}">${esc(short(s.order_id))}</button></span><small>${distance(s.segment_distance_m)} · 累计 ${Math.ceil(s.eta_s/60)} 分钟</small></li>`).join('')}</ol>`}</article>`;}).join('');
-    return this.panel('动态路径调度',toolbar+`<div class="live-route-layout"><div>${this.mapMarkup()}</div><aside class="live-route-list">${summaries||empty('暂无已上报位置的代取人或规划路线')}</aside></div><p class="live-map-note">步行预计不含取件排队；已取件订单保持原骑手。路线可能随新订单、取消、位置与停靠完成而调整。</p>`);
+  locations() {
+    const couriers=this.payload.couriers.items;
+    const selected=this.locatedCouriers();
+    const toolbar=`<div class="live-toolbar"><label>骑手 <select id="live-location-select"><option value="all">全部在线骑手</option>${couriers.map(c=>`<option value="${esc(c.user_id)}" ${this.selectedCourier===c.user_id?'selected':''}>${esc(c.display_name)}</option>`).join('')}</select></label></div>`;
+    const summaries=selected.map(c=>`<article class="live-route-card"><h3>${esc(c.display_name)}</h3><p>最近上报 ${time(c.location_at)}</p><small class="muted">进行中 ${Number(c.task_count)} 单</small></article>`).join('');
+    return this.panel('骑手位置',toolbar+`<div class="live-route-layout"><div>${this.mapMarkup()}</div><aside class="live-route-list">${summaries||empty('暂无可显示的在线骑手位置')}</aside></div>`);
   }
   pois() {
     const items=this.payload.pois.items,p=this.editPoi || {};
@@ -153,16 +192,17 @@ export class LiveApp {
     catch(error){if(seq===this.modalSequence&&this.user)this.modal(title,`<p role="alert">${esc(error.message)}</p>`,drawer);}
   }
   orderDetail(id) {
-    return this.remoteModal('订单详情','/api/orders/'+encodeURIComponent(id),o=>`<div class="live-card-heading"><code>${esc(o.id)}</code>${badge(o.status)}</div><dl class="live-detail-list"><dt>取件点</dt><dd>${esc(o.pickup_name)}</dd><dt>送达点</dt><dd>${esc(o.delivery_name)}</dd><dt>用户ID</dt><dd>${esc(o.owner_id)}</dd><dt>骑手ID</dt><dd>${esc(o.courier_id||'待分配')}</dd><dt>金额</dt><dd>${money(o.amount)} · ${esc({unpaid:'未付款',paid:'已模拟付款',refunded:'已模拟退款'}[o.payment_status])}</dd><dt>计价距离</dt><dd>${distance(o.distance_m)} · 报价规则 v${o.pricing_version}</dd><dt>取件码</dt><dd>${esc(o.pickup_code||'未提供')}</dd><dt>备注</dt><dd>${esc(o.note||'无')}</dd></dl><h3>处理记录</h3><ol class="live-events">${(o.events||[]).map(e=>`<li><b>${esc({created:'创建订单',mock_paid:'模拟付款',dispatch:'调度更新',cancelled:'取消订单',start_delivery:'开始配送',confirmed:'用户确认'}[e.kind]||e.kind)}</b><span>${esc(statuses[e.to_status]||e.to_status)} ${e.reason?'· '+esc(e.reason):''}</span><small>${time(e.occurred_at)}</small></li>`).join('')}</ol>${o.reviews?.length?'<h3>订单评价</h3>'+o.reviews.map(r=>`<p>${r.score} / 5 · ${esc(r.comment||'无文字评价')}</p>`).join(''):''}${['pending','accepted'].includes(o.status)?`<button class="btn danger" data-live-cancel="${esc(o.id)}">取消订单</button>`:'<p class="muted">当前状态不允许管理员取消。</p>'}`,true);
+    return this.remoteModal('订单详情','/api/orders/'+encodeURIComponent(id),o=>`<div class="live-card-heading"><code>${esc(o.id)}</code>${badge(o.status)}</div><dl class="live-detail-list"><dt>取件点</dt><dd>${esc(o.pickup_name)}</dd><dt>送达点</dt><dd>${esc(o.delivery_name)}</dd><dt>用户ID</dt><dd>${esc(o.owner_id)}</dd><dt>骑手ID</dt><dd>${esc(o.courier_id||'待分配')}</dd><dt>金额</dt><dd>${money(o.amount)} · ${esc({unpaid:'未付款',paid:'已付款',refunded:'已退款'}[o.payment_status])}</dd><dt>计价距离</dt><dd>${distance(o.distance_m)} · 报价规则 v${o.pricing_version}</dd><dt>取件码</dt><dd>${esc(o.pickup_code||'未提供')}</dd><dt>备注</dt><dd>${esc(o.note||'无')}</dd></dl><h3>处理记录</h3><ol class="live-events">${(o.events||[]).map(e=>`<li><b>${esc({created:'创建订单',mock_paid:'模拟付款',wallet_paid:'钱包付款',dispatch:'调度更新',cancelled:'取消订单',start_delivery:'开始配送',confirmed:'用户确认'}[e.kind]||e.kind)}</b><span>${esc(statuses[e.to_status]||e.to_status)} ${e.reason?'· '+esc(e.reason):''}</span><small>${time(e.occurred_at)}</small></li>`).join('')}</ol>${o.reviews?.length?'<h3>订单评价</h3>'+o.reviews.map(r=>`<p>${r.score} / 5 · ${esc(r.comment||'无文字评价')}</p>`).join(''):''}${['pending','accepted'].includes(o.status)?`<button class="btn danger" data-live-cancel="${esc(o.id)}">取消订单</button>`:'<p class="muted">当前状态不允许管理员取消。</p>'}`,true);
   }
   applicationDetail(id) {
-    return this.remoteModal('学生认证申请','/api/admin/courier-applications/'+encodeURIComponent(id),a=>`<dl class="live-detail-list"><dt>姓名</dt><dd>${esc(a.full_name)}</dd><dt>学院</dt><dd>${esc(a.college)}</dd><dt>学号</dt><dd>${esc(a.student_id)}</dd><dt>学校</dt><dd>${esc(a.campus)}</dd><dt>证明类型</dt><dd>${a.evidence_type==='student_card'?'学生证':'在读证明'}</dd><dt>材料引用</dt><dd>${esc(a.evidence_reference)}</dd><dt>提交时间</dt><dd>${time(a.submitted_at)}</dd><dt>版本</dt><dd>${a.version}</dd></dl><p class="live-notice">14位学号格式不等于在读证明。当前没有证件上传或自动验真，请在外部核对实际材料后审核。</p>${a.status==='pending'?`<form id="live-review-form" class="live-form" data-id="${esc(a.id)}" data-version="${a.version}"><label class="live-check"><input type="checkbox" name="verified">我已人工核对为西安欧亚学院在读学生</label><label class="live-field"><span>审核备注（驳回必填）</span><textarea name="reason" maxlength="500" rows="3"></textarea></label><div class="live-form-error" role="alert"></div><div class="live-card-heading"><button class="btn" type="submit" name="decision" value="rejected">驳回申请</button><button class="btn primary" type="submit" name="decision" value="approved">通过认证</button></div></form>`:`<p>审核结果：${a.status==='approved'?'已通过':'已驳回 · '+esc(a.rejection_reason)}</p>`}${a.audit?.length?'<h3>历史审核</h3>'+a.audit.map(e=>`<p>${time(e.occurred_at)} · ${e.decision==='approved'?'通过':'驳回'} · ${esc(e.reason)}</p>`).join(''):''}`);
+    return this.remoteModal('学生认证申请','/api/admin/courier-applications/'+encodeURIComponent(id),a=>`<dl class="live-detail-list"><dt>申请类型</dt><dd>${a.purpose==='student'?'用户学号认证':'骑手认证'}</dd>
+      ${a.purpose==='student'?'<dt>账号昵称</dt><dd>'+esc(a.display_name)+'</dd>':'<dt>完整姓名</dt><dd>'+esc(a.full_name)+'</dd><dt>学院</dt><dd>'+esc(a.college)+'</dd>'}<dt>学号</dt><dd>${esc(a.student_id)}</dd><dt>学校</dt><dd>${esc(a.campus)}</dd><dt>证明类型</dt><dd>${a.evidence_type==='student_card'?'学生证':'在读证明'}</dd><dt>材料引用</dt><dd>${esc(a.evidence_reference)}</dd><dt>提交时间</dt><dd>${time(a.submitted_at)}</dd><dt>版本</dt><dd>${a.version}</dd></dl><p class="live-notice">14位学号格式不等于在读证明。当前没有证件上传或自动验真，请在外部核对实际材料后审核。</p>${a.status==='pending'?`<form id="live-review-form" class="live-form" data-id="${esc(a.id)}" data-version="${a.version}"><label class="live-check"><input type="checkbox" name="verified">我已人工核对为西安欧亚学院在读学生</label><label class="live-field"><span>审核备注（驳回必填）</span><textarea name="reason" maxlength="500" rows="3"></textarea></label><div class="live-form-error" role="alert"></div><div class="live-card-heading"><button class="btn" type="submit" name="decision" value="rejected">驳回申请</button><button class="btn primary" type="submit" name="decision" value="approved">通过认证</button></div></form>`:`<p>审核结果：${a.status==='approved'?'已通过':'已驳回 · '+esc(a.rejection_reason)}</p>`}${a.audit?.length?'<h3>历史审核</h3>'+a.audit.map(e=>`<p>${time(e.occurred_at)} · ${e.decision==='approved'?'通过':'驳回'} · ${esc(e.reason)}</p>`).join(''):''}`);
   }
   userDetail(id) {
-    return this.remoteModal('用户账号','/api/admin/users/'+encodeURIComponent(id),u=>`<h3>${esc(u.display_name)}</h3><p class="muted">${esc(u.id)}</p><p>${u.role==='admin'?'管理员':truth(u.campus_student_verified)?'已认证代取人':'普通用户'} · ${truth(u.disabled)?'已停用':'可用'}</p>${u.id===this.user.id?'<p class="live-notice">不能停用当前登录的管理员账号。</p>':`<form id="live-account-form" class="live-form" data-id="${esc(u.id)}" data-disabled="${!truth(u.disabled)}"><label class="live-field"><span>${truth(u.disabled)?'恢复':'停用'}原因</span><textarea name="reason" required maxlength="500" rows="3"></textarea></label><p class="muted">停用后无法使用业务接口，未取件任务会释放；持有包裹的骑手不能停用。恢复账号不会自动上线。</p><div class="live-form-error" role="alert"></div><button class="btn ${truth(u.disabled)?'primary':'danger'}" type="submit">确认${truth(u.disabled)?'恢复':'停用'}账号</button></form>`}<h3>管理记录</h3>${u.audits?.length?'<ol class="live-events">'+u.audits.map(a=>`<li><b>${a.action==='offline'?'管理员下线':truth(a.disabled)?'停用账号':'恢复账号'}</b><span>${esc(a.reason)}</span><small>${time(a.occurred_at)}</small></li>`).join('')+'</ol>':'<p class="muted">暂无操作记录</p>'}`);
+    return this.remoteModal('用户账号','/api/admin/users/'+encodeURIComponent(id),u=>`<h3>${esc(u.display_name)}</h3><p class="muted">${esc(u.id)}</p><p>${u.role==='admin'?'管理员':u.role==='courier'?'骑手':truth(u.courier_student_verified)?'已认证代取人':truth(u.campus_student_verified)?'已认证学生':'普通用户'} · ${truth(u.disabled)?'已停用':'可用'}</p>${u.id===this.user.id?'<p class="live-notice">不能停用当前登录的管理员账号。</p>':`<form id="live-account-form" class="live-form" data-id="${esc(u.id)}" data-disabled="${!truth(u.disabled)}"><label class="live-field"><span>${truth(u.disabled)?'恢复':'停用'}原因</span><textarea name="reason" required maxlength="500" rows="3"></textarea></label><p class="muted">停用后无法使用业务接口，未取件任务会释放；持有包裹的骑手不能停用。恢复账号不会自动上线。</p><div class="live-form-error" role="alert"></div><button class="btn ${truth(u.disabled)?'primary':'danger'}" type="submit">确认${truth(u.disabled)?'恢复':'停用'}账号</button></form>`}<h3>管理记录</h3>${u.audits?.length?'<ol class="live-events">'+u.audits.map(a=>`<li><b>${a.action==='offline'?'管理员下线':truth(a.disabled)?'停用账号':'恢复账号'}</b><span>${esc(a.reason)}</span><small>${time(a.occurred_at)}</small></li>`).join('')+'</ol>':'<p class="muted">暂无操作记录</p>'}`);
   }
   reasonModal(title,id,kind) {
-    this.modal(title,`<p>${kind==='cancel'?'只有取件前可以取消。已模拟付款的订单将生成一次模拟退款记录，不涉及真实资金。':'仅释放未取件任务；骑手仍持有包裹时不能让其下线。'}</p><form id="live-reason-form" class="live-form" data-id="${esc(id)}" data-kind="${kind}"><label class="live-field"><span>操作原因</span><textarea name="reason" required maxlength="500" rows="3"></textarea></label><div class="live-form-error" role="alert"></div><button class="btn danger" type="submit">确认${kind==='cancel'?'取消订单':'下线'}</button></form>`);
+    this.modal(title,`<p>${kind==='cancel'?(this.health?.wallet_enabled?'只有取件前可以取消。钱包付款会退回用户原钱包余额。':'只有取件前可以取消。已模拟付款的订单将生成一次模拟退款记录，不涉及真实资金。'):'仅释放未取件任务；骑手仍持有包裹时不能让其下线。'}</p><form id="live-reason-form" class="live-form" data-id="${esc(id)}" data-kind="${kind}"><label class="live-field"><span>操作原因</span><textarea name="reason" required maxlength="500" rows="3"></textarea></label><div class="live-form-error" role="alert"></div><button class="btn danger" type="submit">确认${kind==='cancel'?'取消订单':'下线'}</button></form>`);
   }
   pickPoint(point) {
     const form=this.$('#live-poi-form');if(!form)return;
@@ -176,10 +216,18 @@ export class LiveApp {
       else if(node.dataset.preBusyDisabled!==undefined){node.disabled=node.dataset.preBusyDisabled==='true';delete node.dataset.preBusyDisabled;}
     }
   }
-  async mutate(path,body,{method='POST',form,success='操作已保存'}={}) {
+  async mutate(path,body,{method='POST',form,success='操作已保存',onSaved}={}) {
     if(this.busy)return;this.setBusy(true);
     const errorNode=form?.querySelector('.live-form-error');if(errorNode)errorNode.textContent='';
-    try {await this.api.request(path,{method,body});if(!this.user)return;this.closeModal();this.toast(success);await this.load();return true;}
+    try {
+      const result=await this.api.request(path,{method,body});
+      if(!this.user)return;
+      this.closeModal();
+      if(onSaved)onSaved(result);
+      this.toast(success);
+      if(!onSaved)await this.load();
+      return true;
+    }
     catch(error){if(errorNode?.isConnected)errorNode.textContent=error.message+(error.status===409?'；请刷新数据后重新核对。':'');else this.toast(error.message);return false;}
     finally {this.setBusy(false);}
   }
@@ -198,7 +246,7 @@ export class LiveApp {
       if(el.dataset.liveCancel){this.reasonModal('取消订单',el.dataset.liveCancel,'cancel');return;}
       if(el.dataset.liveOffline){this.reasonModal('让代取人下线',el.dataset.liveOffline,'offline');return;}
       if(el.dataset.liveFilter){this.filter=el.dataset.liveFilter;this.offset=0;this.load();return;}
-      if(el.dataset.liveRoute){this.selectedCourier=el.dataset.liveRoute;this.page==='routes'?this.render():this.navigate('routes');return;}
+      if(el.dataset.liveLocation){this.selectedCourier=el.dataset.liveLocation;this.page==='locations'?this.render():this.navigate('locations');return;}
       if(el.dataset.livePoi){this.editPoi=this.payload.pois.items.find(p=>p.id===el.dataset.livePoi);this.render();this.$('#live-poi-form input')?.focus();return;}
       switch(el.dataset.liveAction){
         case 'retry':this.start();break;
@@ -209,15 +257,15 @@ export class LiveApp {
         case 'next':this.offset+=this.limit;this.load();break;
         case 'new-poi':this.editPoi=null;this.render();break;
         case 'export':this.exportOrders();break;
-        case 'replan':this.modal('重新规划路线',`<p>优化全部当前路线并重试已付款订单队列。已取件订单不会改派。</p><div class="live-form-error" role="alert"></div>${button('确认重规划','confirm-replan','primary')}`);break;
-        case 'confirm-replan':this.mutate('/api/admin/dispatch/replan',undefined,{success:'路线已重新规划'});break;
+        case 'profile':if(this.user)this.profileDialog();break;
+        case 'wallet':if(this.user&&this.health?.wallet_enabled)openWallet({api:this.api,doc:this.doc,adminId:this.user.id});break;
         case 'logout':this.logout();break;
       }
     });
     this.doc.addEventListener('change',event=>{
       if(this.busy)return;
       if(event.target.id==='live-order-status'){this.filter=event.target.value;this.offset=0;this.load();}
-      if(event.target.id==='live-route-select'){this.selectedCourier=event.target.value;this.render();}
+      if(event.target.id==='live-location-select'){this.selectedCourier=event.target.value;this.render();}
     });
     this.doc.addEventListener('submit',event=>this.submit(event));
     this.overlay.addEventListener('click',event=>{if(event.target.classList.contains('live-backdrop')&&!this.busy)this.closeModal();});
@@ -230,22 +278,58 @@ export class LiveApp {
       else if(!event.shiftKey&&(this.doc.activeElement===last||this.doc.activeElement===dialog)){event.preventDefault();first.focus();}
     });
   }
+  profileDialog(){openProfile({api:this.api,doc:this.doc,onNameChanged:name=>{if(this.user){this.user.display_name=name;this.render();}},onPasswordChanged:()=>this.expire('密码已更新，请用新密码登录。')});}
   async logout() {
     if(this.busy)return;this.setBusy(true);this.abort?.abort();this.sequence++;
     const revoked=await this.api.logout();this.user=null;this.payload={};this.busy=false;this.loginScreen(revoked?'已退出管理后台':'已退出当前页面；后台暂不可达，服务端会话将在到期后失效');
+  }
+  async savePoi(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    const form=event.currentTarget;
+    if(this.busy||!form.reportValidity())return;
+    const input=new this.win.FormData(form);
+    const value=name=>String(input.get(name)||'').trim();
+    const longitude=value('longitude'),latitude=value('latitude');
+    const body={id:value('id'),name:value('name'),type:value('type'),source:value('source'),
+      longitude:longitude===''?null:Number(longitude),latitude:latitude===''?null:Number(latitude),
+      routing_enabled:form.elements.routing_enabled.checked,coordinates_verified:form.elements.coordinates_verified.checked,
+      expected_version:Number(value('expected_version'))};
+    const error=form.querySelector('.live-form-error');
+    if((longitude==='')!==(latitude==='')||body.routing_enabled&&longitude===''){
+      error.textContent='请在地图上选择入口，或填写完整的经纬度。';
+      return;
+    }
+    if(body.routing_enabled&&!body.coordinates_verified){
+      error.textContent='启用前请人工核实入口坐标并勾选确认';
+      return;
+    }
+    await this.mutate('/api/admin/pois',body,{method:'PUT',form,success:'点位已保存',onSaved:point=>{
+      const items=this.payload.pois.items;
+      const index=items.findIndex(item=>item.id===point.id);
+      if(index===-1){
+        items.push(point);
+        items.sort((a,b)=>a.id.localeCompare(b.id));
+      }else items[index]=point;
+      this.editPoi=point;
+      this.updatedAt=Date.now()/1000;
+      this.render();
+    }});
   }
   async submit(event) {
     const form=event.target;if(!form.id?.startsWith('live-')&&!['order-query','user-query'].includes(form.id))return;
     event.preventDefault();if(this.busy||!form.reportValidity())return;
     const input=new this.win.FormData(form),value=name=>String(input.get(name)||'').trim();
     if(form.id==='order-query'||form.id==='user-query'){this.query=value('query');this.offset=0;this.load();return;}
-    if(form.id==='live-login-form'||form.id==='live-token-form'){
-      this.setBusy(true);const key=form.id==='live-login-form'?'code':'token',credential=value(key);form.elements[key].value='';
+    if(form.id==='live-phone-form'||form.id==='live-password-form'||form.id==='live-login-form'){
+      this.setBusy(true);const key=form.id==='live-phone-form'?'otp':form.id==='live-password-form'?'password':'code';
+      const credential=key==='password'?String(input.get(key)||''):value(key);form.elements[key].value='';
       try {
-        if(key==='code')this.user=await this.api.login(credential);
-        else {this.api.setToken(credential,false);try{this.user=await this.api.me();this.api.setToken(credential);}catch(error){await this.api.logout();throw error;}}
+        if(key==='otp')this.user=await this.api.loginWithPhone(value('phone'),credential);
+        else if(key==='password')this.user=await this.api.loginWithPassword(value('username'),credential);
+        else this.user=await this.api.login(credential);
         await this.load();
-      }catch(error){const node=this.$('#login-message');if(node){node.textContent=error.message;node.classList.remove('hidden');}}
+      }catch(error){const node=form.querySelector('[data-phone-feedback]')||this.$('#login-message');if(node){node.textContent=error.message;node.dataset.state='error';node.classList.remove('hidden');}}
       finally {this.setBusy(false);}return;
     }
     if(form.id==='live-review-form'){
@@ -257,19 +341,10 @@ export class LiveApp {
       return this.mutate('/api/admin/courier-applications/'+encodeURIComponent(form.dataset.id)+'/review',{decision,expected_version:Number(form.dataset.version),campus_student_verified:verified,reason},{form,success:decision==='approved'?'认证申请已通过':'申请已驳回并记录原因'});
     }
     if(form.id==='live-account-form')return this.mutate('/api/admin/users/'+encodeURIComponent(form.dataset.id)+'/state',{disabled:form.dataset.disabled==='true',reason:value('reason')},{method:'PUT',form,success:'账号状态已保存'});
-    if(form.id==='live-reason-form')return this.mutate(form.dataset.kind==='cancel'?'/api/orders/'+encodeURIComponent(form.dataset.id)+'/cancel':'/api/admin/couriers/'+encodeURIComponent(form.dataset.id)+'/offline',{reason:value('reason')},{form,success:form.dataset.kind==='cancel'?'订单已取消，模拟退款由后台记账':'代取人已下线'});
+    if(form.id==='live-reason-form')return this.mutate(form.dataset.kind==='cancel'?'/api/orders/'+encodeURIComponent(form.dataset.id)+'/cancel':'/api/admin/couriers/'+encodeURIComponent(form.dataset.id)+'/offline',{reason:value('reason')},{form,success:form.dataset.kind==='cancel'?'订单已取消，请查看退款记录':'代取人已下线'});
     if(form.id==='live-settings-form'){
       const body={};for(const name of ['expected_version','capacity','walking_speed_mps','base_price','included_distance_m','step_distance_m','step_price'])body[name]=Number(value(name));
       return this.mutate('/api/admin/settings',body,{method:'PUT',form,success:'规则已保存，既有订单报价不变'});
-    }
-    if(form.id==='live-poi-form'){
-      const body={id:value('id'),name:value('name'),type:value('type'),source:value('source'),longitude:value('longitude')===''?null:Number(value('longitude')),latitude:value('latitude')===''?null:Number(value('latitude')),routing_enabled:form.elements.routing_enabled.checked,coordinates_verified:form.elements.coordinates_verified.checked,expected_version:Number(value('expected_version'))};
-      if(body.routing_enabled&&!body.coordinates_verified){form.querySelector('.live-form-error').textContent='启用前请人工核实入口坐标并勾选确认';return;}
-      const saved=await this.mutate('/api/admin/pois',body,{method:'PUT',form,success:'点位已保存'});
-      // Keep edit version in sync only after a successful reload.
-      if(!saved)return;
-      if(this.payload.pois)this.editPoi=this.payload.pois.items.find(p=>p.id===body.id)||null;
-      if(!this.error&&this.user&&this.page==='pois')this.render();
     }
   }
 }

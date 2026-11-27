@@ -25,6 +25,14 @@ spring:
     deserialization:
       fail-on-unknown-properties: true
 app:
+  ihuyi-api-id: ${IHUYI_API_ID:}
+  ihuyi-api-key: ${IHUYI_API_KEY:}
+  ihuyi-template-id: ${IHUYI_TEMPLATE_ID:1}
+  student-verification-required: ${STUDENT_VERIFICATION_REQUIRED:false}
+  amap-js-key: ${AMAP_JS_KEY:}
+  amap-security-jscode: ${AMAP_SECURITY_JSCODE:}
+  order-communication-required: ${ORDER_COMMUNICATION_REQUIRED:false}
+  wallet-enabled: ${WALLET_ENABLED:false}
   mock-login-enabled: ${MOCK_LOGIN_ENABLED:false}
   admin-bootstrap-code: ${ADMIN_BOOTSTRAP_CODE:}
   session-ttl-seconds: ${SESSION_TTL_SECONDS:43200}

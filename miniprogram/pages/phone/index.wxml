@@ -1,0 +1,32 @@
+<view class="main">
+  <view class="card phone-card">
+    <view class="muted phone-note">配送期间，本单骑手可拨打你验证的手机号。</view>
+
+    <label class="phone-field">
+      <text class="phone-label">手机号</text>
+      <input class="field phone-input" value="{{phone}}" data-field="phone" type="number" maxlength="11" placeholder="输入 11 位手机号" disabled="{{busy}}" bindinput="input" />
+    </label>
+
+    <view class="phone-field">
+      <label for="phone-code" class="phone-label">短信验证码</label>
+      <view class="phone-code-row">
+        <input id="phone-code" class="phone-code-input" value="{{code}}" data-field="code" type="number" maxlength="6" placeholder="输入 6 位验证码" disabled="{{busy}}" bindinput="input" />
+        <button class="phone-code-button" hover-class="phone-code-pressed" disabled="{{busy || seconds > 0}}" bindtap="challengePhone">{{seconds ? seconds + ' 秒后重发' : '获取验证码'}}</button>
+      </view>
+    </view>
+
+    <view wx:if="{{background}}" class="phone-challenge">
+      <view class="muted">拖动滑块，使拼图和缺口重合</view>
+      <view class="puzzle">
+        <image class="puzzle-bg" src="{{background}}" mode="scaleToFill" />
+        <image class="puzzle-piece" src="{{piece}}" mode="scaleToFill" style="left:{{position * 100 / 280}}%" />
+      </view>
+      <slider min="0" max="244" value="{{position}}" bindchanging="move" bindchange="move" disabled="{{busy}}" />
+      <button class="phone-puzzle-button" disabled="{{busy}}" bindtap="sendCode">验证并发送</button>
+    </view>
+
+    <view wx:if="{{error}}" class="error phone-feedback">{{error}}</view>
+    <view wx:if="{{feedback}}" class="notice phone-feedback">{{feedback}}</view>
+    <button class="primary phone-submit" loading="{{busy}}" disabled="{{busy}}" bindtap="bindPhone">验证并绑定</button>
+  </view>
+</view>

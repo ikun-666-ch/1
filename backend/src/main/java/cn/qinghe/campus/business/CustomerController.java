@@ -21,6 +21,7 @@ public class CustomerController {
     @GetMapping("/order-requests/{key}") public Map<String,Object> lookup(HttpServletRequest r,@PathVariable String key){return service.customerRequest(principal(r),key);}
     @GetMapping("/orders/{id}") public Map<String,Object> detail(HttpServletRequest r,@PathVariable String id){return service.customerDetail(principal(r),id);}
     @GetMapping("/orders/{id}/tracking") public Map<String,Object> tracking(HttpServletRequest r,@PathVariable String id){return service.customerTracking(principal(r),id);}
+    @PostMapping("/orders/{id}/pay") public Map<String,Object> walletPay(HttpServletRequest r,@PathVariable String id){return service.customerWalletPay(principal(r),id);}
     @PostMapping("/orders/{id}/mock-pay") public Map<String,Object> pay(HttpServletRequest r,@PathVariable String id){return service.customerPay(principal(r),id);}
     @PostMapping("/orders/{id}/cancel") public Map<String,Object> cancel(HttpServletRequest r,@PathVariable String id,@Valid @RequestBody BusinessInputs.Cancel input){return service.customerCancel(principal(r),id,input.reason());}
     @PostMapping("/orders/{id}/confirm") public Map<String,Object> confirm(HttpServletRequest r,@PathVariable String id){return service.customerConfirm(principal(r),id);}

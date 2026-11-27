@@ -16,7 +16,7 @@ export async function boot({win = window, fetcher = fetch, demo = () => import('
     try {
       const response = await fetcher('/health', {cache:'no-store', signal:controller.signal});status = response.status;
       const body = await response.text();
-      try { health = JSON.parse(body); } catch { html = body.includes('<title>青禾速递'); }
+      try { health = JSON.parse(body); } catch { html = body.includes('<title>野猪代取'); }
     } catch {} finally { clearTimeout(timer); }
   }
   const mode = selectMode({forced, knownBackend, status, health, html});

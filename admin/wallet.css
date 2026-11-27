@@ -1,0 +1,59 @@
+.wallet-dialog{width:min(100% - 24px,520px);max-height:min(88dvh,760px);padding:0;border:1px solid #e1eae3;border-radius:16px;color:#20362b;background:#fff;overflow:auto}
+.wallet-dialog::backdrop{background:#182a22a8}
+.wallet-dialog header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:#fff;border-bottom:1px solid #e1eae3}
+.wallet-dialog h2,.wallet-dialog h3{margin:0;font-size:17px}
+.wallet-dialog h3{margin-bottom:10px}
+.wallet-dialog button{padding:8px 12px;min-height:38px;border:1px solid #cadcd0;border-radius:8px;background:#f3f8f5;color:#166047;font:inherit;cursor:pointer}
+.wallet-dialog button[type=submit]{justify-self:start;color:white;background:#197658;border-color:#197658}
+.wallet-dialog header button{font-size:20px;line-height:1}
+.wallet-content{display:grid;gap:12px;padding:0 16px 16px}
+.wallet-content section{display:block;padding:14px;border:1px solid #e1eae3;border-radius:10px;overflow-wrap:anywhere}
+.wallet-content p,.wallet-feedback{font-size:13px;line-height:1.6}
+.wallet-content p{margin:8px 0}
+.wallet-feedback{margin:8px 16px;color:#29483a}
+.wallet-feedback:empty{min-height:0}
+.wallet-content form{display:grid;gap:8px;margin:12px 0 0}
+.wallet-content label{display:grid;gap:4px;font-size:13px}
+.wallet-content input{width:100%;min-width:0;padding:8px;border:1px solid #cadcd0;border-radius:6px;font:inherit}
+.wallet-content input[type=file]{padding:6px}
+.wallet-content .wallet-total{display:grid;gap:4px;background:#eff7f1}
+.wallet-total strong{font-size:26px}
+.wallet-qr{display:block;width:min(100%,230px);height:auto;margin:8px 0;border:1px solid #e1eae3;border-radius:8px}
+.wallet-content ul{list-style:none;margin:0;padding:0}
+.wallet-content li{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #e1eae3;font-size:13px}
+.wallet-content li :is(span,small){display:block;color:#51685a}
+.wallet-content nav{display:flex;gap:8px;margin-top:8px}
+.wallet-dialog .wallet-primary{color:#fff;background:#197658;border-color:#197658}
+.wallet-content :is(select,textarea){width:100%;padding:8px;border:1px solid #cadcd0;border-radius:6px;font:inherit}
+.sms-slider{display:grid;gap:8px;margin-top:6px}
+.sms-slider-image{display:block;position:relative;width:min(100%,280px);aspect-ratio:14/5;overflow:hidden;border-radius:8px}
+.sms-slider-image img{display:block;width:100%;height:100%}
+.sms-slider-image .sms-piece{position:absolute;left:var(--piece-left,0%);top:32%;width:12.857%;height:36%;filter:drop-shadow(0 0 1px #fff)}
+.sms-slider input[type=range]{padding:0;accent-color:#197658}
+.sms-feedback:empty{display:none}
+.sms-feedback[data-state=success]{color:#176448}
+.sms-feedback[data-state=error]{color:#a4272c}
+
+.order-contact-dialog [data-messages] {
+  display: grid;
+  gap: .65rem;
+  max-height: min(40vh, 28rem);
+  overflow: auto;
+  padding: 0;
+  list-style: none;
+}
+.order-contact-dialog [data-messages] li {
+  width: fit-content;
+  max-width: 90%;
+  padding: .55rem .8rem;
+  border-radius: .75rem;
+  background: #f1f4ef;
+}
+.order-contact-dialog [data-messages] .mine {
+  justify-self: end;
+  background: #e2f1e9;
+}
+.order-contact-dialog [data-messages] p { margin: .25rem 0 0; }
+.order-contact-dialog [data-messages] strong { font-size: .8rem; color: #52685b; }
+.order-contact-dialog textarea { resize: vertical; }
+.order-contact-dialog a[href^="tel:"] { display: inline-block; padding: .65rem .8rem; font-weight: 700; }

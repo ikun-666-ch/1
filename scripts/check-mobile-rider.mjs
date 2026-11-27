@@ -10,7 +10,7 @@ async function call(path,token,{method='GET',body,status=200,headers={}}={}){
   assert.equal(response.status,status,method+' '+path+' status');return response.json();
 }
 async function until(check,message){for(let i=0;i<250;i++){if(check())return;await new Promise(resolve=>setTimeout(resolve,25));}throw Error('Rider DOM timeout: '+message);}
-const win=new Window({url:base+'/rider.html'});win.document.body.innerHTML='<div id="rider-app"></div><div id="rider-overlay"></div><div id="rider-toast"></div>';
+const win=new Window({url:base+'/rider'});win.document.body.innerHTML='<div id="rider-app"></div><div id="rider-overlay"></div><div id="rider-toast"></div>';
 let point={longitude:120.004,latitude:30.002};let cleared=0;
 Object.defineProperty(win.navigator,'geolocation',{value:{getCurrentPosition:success=>success({coords:{...point,accuracy:5},timestamp:Date.now()}),watchPosition:()=>0,clearWatch:()=>cleared++},configurable:true});
 const api=new ApiClient({storage:win.sessionStorage,sessionKey:'qinghe-rider-session-v1',requiredRole:null,fetcher:(path,options)=>fetch(new URL(path,base),options)});
@@ -41,7 +41,7 @@ try{
   await call('/api/orders/'+customerOrder.id+'/confirm',owner,{method:'POST'});
   $('[data-r-filter="completed"]').click();await done('completed history');$('[data-r-review]').click();$('#r-review-form textarea').value='示例端到端配送';submit('r-review-form');await done('review');assert.equal($('[data-r-review]'),null);
   const history=await call('/api/couriers/me/history?status=completed',token);assert.equal(history.items.find(o=>o.id===customerOrder.id).reviewed,true);
-  $('[data-r-page="route"]').click();await done('route page');assert.ok($('[data-r-map] svg'));
+  assert.equal($('[data-r-page="route"]'),null);assert.equal($('[data-r-map]'),null);
   $('[data-r-page="me"]').click();await done('my profile');
   await tapAction('logout');await tapAction('confirm-logout');assert.equal(api.token,'');assert.ok(cleared>0);await call('/api/me',token,{status:401});
   console.log('Mobile rider DOM verified against Java/MySQL: login, student application/approval, fresh GPS, online dispatch, ordered pickup/delivery, customer-confirmed history, rating and offline logout. GPS observations are synthetic test data, not real device validation.');

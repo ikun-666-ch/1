@@ -1,0 +1,18 @@
+.detail-line { display: flex; justify-content: space-between; align-items: baseline; gap: 28rpx; margin-top: 18rpx; padding-top: 18rpx; border-top: 1px solid #e1e5da; text-align: right; overflow-wrap: anywhere; }
+.detail-line .muted { flex-shrink: 0; }
+.score-row { display: flex; gap: 8rpx; margin: 18rpx 0; }
+.score-row button { flex: 1; min-width: 0; width: 0; padding: 0; margin: 0; font-size: 25rpx; line-height: 76rpx; }
+
+.status-panel { padding: 30rpx; margin-bottom: 22rpx; border-radius: 26rpx; color: #fffefa; background: #174d3b; }
+.status-panel .page-title { margin-top: 3rpx; }
+.status-caption { color: #daebda; font-size: 25rpx; }
+.status-closed { background: #49594e; }
+.progress-track { display: flex; margin-top: 28rpx; }
+.progress-step { position: relative; flex: 1; color: #ccded1; text-align: center; font-size: 24rpx; }
+.progress-step::before { position: absolute; content: ''; left: -50%; right: 50%; top: 13rpx; border-top: 2rpx dashed #82a593; }
+.progress-step:first-child::before { display: none; }
+.progress-mark { position: relative; box-sizing: border-box; height: 18rpx; width: 18rpx; border: 2rpx solid #9ab8a6; background: #174d3b; border-radius: 50%; margin: 5rpx auto 12rpx; }
+.step-done::before { border-top: 3rpx solid #cee6aa; }
+.step-done .progress-mark { border-color: #cee6aa; background: #cee6aa; }
+.step-current { color: #fff; font-weight: 700; }
+.step-current .progress-mark { box-shadow: 0 0 0 5rpx #668969; }

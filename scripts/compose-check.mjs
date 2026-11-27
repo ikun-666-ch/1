@@ -17,6 +17,6 @@ try{
   const login=await fetch(base+'/api/auth/mock-login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:passwords[3]})});const identity=await login.json();if(!login.ok||identity.role!=='admin')throw Error('Compose bootstrap/login failed');
   const headers={Authorization:'Bearer '+identity.access_token};
   await fetch(base+'/api/admin/stats',{headers});const stats=await (await fetch(base+'/api/admin/stats',{headers})).json();if(!stats.cache_hit)throw Error('Compose Redis did not cache aggregate');
-  if(!(await (await fetch(base+'/')).text()).includes('青禾速递'))throw Error('Packaged admin page missing');
+  if(!(await (await fetch(base+'/admin')).text()).includes('野猪代取 · 校园管理工作台'))throw Error('Packaged admin page missing');
   console.log('Compose verified: Java JRE image, MySQL migrations, Redis cache, admin API and embedded frontend.');
 }finally{compose(['down','--volumes','--rmi','local'],true);spawnSync('docker',['image','rm',project+'-backend:latest'],{encoding:'utf8'});}

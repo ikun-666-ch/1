@@ -18,7 +18,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties="app.automatic-assignment=true")
 @EnabledIfEnvironmentVariable(named="MYSQL_TEST_URL",matches=".+")
 class OrdersMysqlTest {
     static final String ADMIN="test-admin-bootstrap-only-0001";
@@ -33,13 +33,15 @@ class OrdersMysqlTest {
     }
     @LocalServerPort int port;
     @Autowired JdbcTemplate db;
+    @Autowired cn.qinghe.campus.business.DispatchService dispatchService;
     @Autowired ObjectMapper mapper;
     final HttpClient http=HttpClient.newHttpClient();
     record Result(int status,Map<String,Object> body) {}
     String createKey="order-key-0001";
     @Autowired cn.qinghe.campus.business.BusinessDataset dataset;
+    @Autowired cn.qinghe.campus.wallet.WalletService wallet;
     @BeforeEach void clean(){
-        for(String table:List.of("account_audits","order_reviews","order_events","courier_route_stops","mock_payments","delivery_orders","courier_profiles","identity_audits","student_identities","courier_applications","login_sessions"))db.update("DELETE FROM "+table);
+        for(String table:List.of("account_audits","order_messages","order_delivery_photos","order_reviews","order_events","courier_route_stops","delivery_stop_confirmations","mock_payments","delivery_orders","courier_profiles","identity_audits","student_identities","courier_applications","login_sessions"))db.update("DELETE FROM "+table);
         db.update("DELETE FROM business_pois WHERE id='NEW-POINT'");
         db.update("UPDATE business_settings SET capacity=5,walking_speed_mps=1.2,base_price=2,included_distance_m=500,step_distance_m=500,step_price=0.5,version=1");
         db.update("UPDATE business_pois SET routing_enabled=TRUE WHERE id IN ('P1','P2','D1','D2','D3','D4')");
@@ -78,10 +80,91 @@ class OrdersMysqlTest {
         assertEquals(409,action(rider,id,"deliver").status);gps(rider,"D1",2);assertEquals(200,action(rider,id,"deliver").status);
         assertEquals("delivered",order(customer,id).get("status"));assertEquals(409,call("POST","/api/orders/"+id+"/reviews",customer,Map.of("score",5)).status);
         assertEquals(200,action(customer,id,"confirm").status);assertEquals(200,action(customer,id,"confirm").status);
-        assertEquals(201,call("POST","/api/orders/"+id+"/reviews",customer,Map.of("score",5,"comment","谢谢")).status);
-        assertEquals(201,call("POST","/api/orders/"+id+"/reviews",rider,Map.of("score",4)).status);
-        assertEquals(409,call("POST","/api/orders/"+id+"/reviews",customer,Map.of("score",5)).status);
+        String generic="/api/orders/"+id, customerPath="/api/customer/orders/"+id;
+        assertEquals(true,order(customer,id).get("can_review"));
+        assertEquals(201,call("POST",customerPath+"/reviews",customer,Map.of("score",5,"comment","谢谢")).status);
+        var submitted=call("GET",customerPath,customer,null).body;
+        assertEquals(true,submitted.get("reviewed"));
+        assertEquals(false,submitted.get("can_review"));
+        assertEquals(List.of(),submitted.get("reviews"));
+        var waiting=order(rider,id);
+        assertEquals(true,waiting.get("can_review"));
+        assertEquals(false,waiting.get("reviews_published"));
+        assertEquals(List.of(),waiting.get("reviews"));
+        String admin=login(ADMIN), outsider=login("customer-login-0002");
+        assertEquals(List.of(),order(admin,id).get("reviews"));
+        assertEquals(404,call("GET",generic,outsider,null).status);
+        assertEquals(404,call("POST",generic+"/reviews",admin,Map.of("score",1)).status);
+        assertEquals(201,call("POST",generic+"/reviews",rider,Map.of("score",4,"comment","沟通及时")).status);
+        var published=call("GET",customerPath,customer,null).body;
+        assertEquals(true,published.get("reviews_published"));
+        assertEquals(published.get("reviews"),order(rider,id).get("reviews"));
+        assertEquals(Set.of("谢谢","沟通及时"),((List<Map<String,Object>>)published.get("reviews")).stream()
+            .map(review->(String)review.get("comment")).collect(java.util.stream.Collectors.toSet()));
+        assertEquals(List.of(),order(admin,id).get("reviews"));
+        assertEquals(409,call("POST",generic+"/reviews",customer,Map.of("score",5)).status);
         assertEquals(2,db.queryForObject("SELECT COUNT(*) FROM order_reviews",Integer.class));assertEquals(0,db.queryForObject("SELECT COUNT(*) FROM courier_route_stops",Integer.class));
+    }
+    @Test void communicationRequiresVerifiedPhoneAndLimitsPhotosAndMessagesToOrderParticipants() throws Exception {
+        var dispatch=org.springframework.test.util.AopTestUtils.getUltimateTargetObject(
+            dispatchService);
+        org.springframework.test.util.ReflectionTestUtils.setField(dispatch,"communicationRequired",true);
+        try {
+            String rider=courier("rider-login-0001","00000000000001");
+            String replacement=courier("rider-login-0002","00000000000002");
+            String customer=login("customer-login-0001"), outsider=login("customer-login-0002");
+            String admin=login(ADMIN);
+            gps(rider,"P1",1);online(rider,true);
+            assertEquals(false,call("GET","/api/me",customer,null).body.get("phone_verified"));
+            assertEquals(403,create(customer).status);
+            db.update("UPDATE users SET phone=?,phone_verified_at=? WHERE id=?","13800000000",1L,uid(customer));
+            assertEquals(true,call("GET","/api/me",customer,null).body.get("phone_verified"));
+            String id=paid(customer), path="/api/orders/"+id;
+            assertEquals("13800000000",call("GET",path+"/contact",rider,null).body.get("phone"));
+            assertEquals(403,call("GET",path+"/contact",customer,null).status);
+            assertEquals(404,call("GET",path+"/contact",replacement,null).status);
+            assertEquals(404,call("GET",path+"/contact",admin,null).status);
+            db.update("UPDATE users SET phone_verified_at=NULL WHERE id=?",uid(customer));
+            assertEquals(409,call("GET",path+"/contact",rider,null).status);
+            assertEquals(409,call("GET",path+"/courier-contact",customer,null).status);
+            db.update("UPDATE users SET courier_full_name=?,phone=?,phone_verified_at=? WHERE id=?","张同学","13800000002",1L,uid(rider));
+            db.update("UPDATE users SET display_name=? WHERE id=?","小林",uid(customer));
+            assertEquals("13800000002",call("GET",path+"/courier-contact",customer,null).body.get("phone"));
+            assertEquals(403,call("GET",path+"/courier-contact",rider,null).status);
+            assertEquals(404,call("GET",path+"/courier-contact",outsider,null).status);
+            var chat=call("GET",path+"/messages",customer,null).body;
+            assertEquals(Map.of("customer_name","小林","courier_name","张同学"),chat.get("participants"));
+            assertEquals(true,chat.get("can_call_courier"));
+            var message=Map.of("message","包裹已取。","request_key","chat-test-001");
+            assertEquals(204,call("POST",path+"/messages",rider,message).status);
+            assertEquals(204,call("POST",path+"/messages",rider,message).status);
+            assertEquals(404,call("GET",path+"/messages",outsider,null).status);
+            var items=(List<?>)call("GET",path+"/messages",customer,null).body.get("items");
+            assertEquals(1,items.size());
+            assertEquals("张同学",((Map<?,?>)items.getFirst()).get("sender_name"));
+            assertEquals(false,((Map<?,?>)items.getFirst()).get("mine"));
+            gps(replacement,"P1",1);online(replacement,true);online(rider,false);
+            assertEquals(404,call("GET",path+"/messages",rider,null).status);
+            assertEquals(List.of(),call("GET",path+"/messages",replacement,null).body.get("items"));
+            assertEquals(200,action(replacement,id,"pickup").status);
+            assertEquals(200,action(replacement,id,"start-delivery").status);
+            gps(replacement,"D1",2);
+            assertEquals(422,action(replacement,id,"deliver").status);
+            assertEquals(422,call("POST",path+"/deliver",replacement,Map.of("delivery_photo","data:image/jpeg;base64,AAAA")).status);
+            assertEquals("delivering",order(customer,id).get("status"));
+            var bytes=new java.io.ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(20,20,java.awt.image.BufferedImage.TYPE_INT_RGB),"jpeg",bytes);
+            String image="data:image/jpeg;base64,"+Base64.getEncoder().encodeToString(bytes.toByteArray());
+            assertEquals(200,call("POST",path+"/deliver",replacement,Map.of("delivery_photo",image)).status);
+            assertTrue(((String)call("GET",path+"/delivery-photo",customer,null).body.get("image")).startsWith("data:image/jpeg;base64,"));
+            assertEquals(200,call("GET",path+"/delivery-photo",replacement,null).status);
+            assertEquals(404,call("GET",path+"/delivery-photo",rider,null).status);
+            assertEquals(404,call("GET",path+"/delivery-photo",admin,null).status);
+            assertEquals(403,call("GET",path+"/contact",replacement,null).status);
+            assertEquals(403,call("GET",path+"/courier-contact",customer,null).status);
+        } finally {
+            org.springframework.test.util.ReflectionTestUtils.setField(dispatch,"communicationRequired",false);
+        }
     }
     @Test void queuePaymentIdempotencyAndCancellation(){
         var customer=login("customer-login-0001");var created=create(customer);String id=(String)created.body.get("id");assertEquals("unpaid",created.body.get("payment_status"));
@@ -103,11 +186,47 @@ class OrdersMysqlTest {
         var a=courier("rider-login-0001","00000000000001");var b=courier("rider-login-0002","00000000000002");gps(a,"P1",1);gps(b,"P1",1);online(a,true);String customer=login("customer-login-0001"),id=paid(customer);
         online(b,true);online(a,false);assertEquals(uid(b),order(customer,id).get("courier_id"));
         var route=call("GET","/api/couriers/me/route",b,null);assertEquals(200,route.status,route.body.toString());assertEquals(2,((List<?>)route.body.get("stops")).size());
-        var fresh=new cn.qinghe.campus.business.DispatchService(db,dataset);
+        var fresh=new cn.qinghe.campus.business.DispatchService(db,dataset,wallet,false);
         var restored=fresh.route(new cn.qinghe.campus.api.Security.Principal(uid(b),"user",""),uid(b),"wgs84");assertEquals(route.body.get("stops"),mapper.convertValue(restored.get("stops"),List.class));
         var gcj=call("GET","/api/couriers/me/route?coordinate_system=gcj02",b,null);assertEquals("GCJ-02",gcj.body.get("coordinate_system"));assertNotEquals(route.body.get("coordinates"),gcj.body.get("coordinates"));
         assertEquals(200,action(b,id,"pickup").status);assertEquals(409,call("POST","/api/couriers/me/availability",b,Map.of("online",false)).status);assertEquals(uid(b),order(customer,id).get("courier_id"));
     }
+    @Test void manualClaimOnlyAssignsOneRiderAndProtectsOrderDetails() throws Exception {
+        var target=org.springframework.test.util.AopTestUtils.getUltimateTargetObject(dispatchService);
+        org.springframework.test.util.ReflectionTestUtils.setField(target,"automaticAssignment",false);
+        try {
+            String a=courier("rider-login-0001","00000000000001"), b=courier("rider-login-0002","00000000000002");
+            String customer=login("customer-login-0001");
+            gps(a,"P1",1);gps(b,"P1",1);online(a,true);
+            String id=paid(customer), claim="/api/couriers/me/offers/"+id+"/claim";
+            assertEquals("pending",order(customer,id).get("status"));
+            assertEquals(409,call("POST",claim,b,null).status);
+            assertEquals(403,call("POST",claim,customer,null).status);
+            String unpaid=(String)create(login("customer-login-0002")).body.get("id");
+            assertEquals(409,call("POST","/api/couriers/me/offers/"+unpaid+"/claim",a,null).status);
+            var offers=(List<?>)call("GET","/api/couriers/me/dashboard",a,null).body.get("available_orders");
+            assertEquals(1,offers.size());
+            assertFalse(((Map<?,?>)offers.getFirst()).containsKey("pickup_code"));
+            assertFalse(((Map<?,?>)offers.getFirst()).containsKey("owner_id"));
+            online(b,true);gps(a,"P1",2);
+            assertEquals("pending",order(customer,id).get("status"));
+            try(var pool=Executors.newFixedThreadPool(2)){
+                var first=pool.submit(()->call("POST",claim,a,null));
+                var second=pool.submit(()->call("POST",claim,b,null));
+                var result=first.get();
+                assertEquals(List.of(200,409),List.of(result.status,second.get().status).stream().sorted().toList());
+                String winner=result.status==200?a:b;
+                assertEquals(uid(winner),order(customer,id).get("courier_id"));
+                assertEquals(200,call("POST",claim,winner,null).status);
+                online(winner,false);
+            }
+            assertEquals("pending",order(customer,id).get("status"));
+            assertNull(order(customer,id).get("courier_id"));
+        } finally {
+            org.springframework.test.util.ReflectionTestUtils.setField(target,"automaticAssignment",true);
+        }
+    }
+
     @Test void positionsStaleSequenceAndStopOrder(){
         var rider=courier("rider-login-0001","00000000000001");gps(rider,"P1",5);gps(rider,"P1",5);
         assertEquals(409,call("POST","/api/couriers/me/location",rider,Map.of("longitude",120.004,"latitude",30.002,"sequence",4)).status);
@@ -116,6 +235,41 @@ class OrdersMysqlTest {
         assertEquals(409,action(rider,wrong,"pickup").status);assertEquals(200,action(rider,first,"pickup").status);
         assertEquals(422,call("POST","/api/couriers/me/location",rider,Map.of("longitude",0,"latitude",0,"sequence",7)).status);
     }
+    @Test void farStopsCanBeConfirmedOnlyAfterWarningAndPreserveActualPosition(){
+        var rider=courier("rider-login-0001","00000000000001");
+        gps(rider,"D1",1);online(rider,true);
+        String locatedNode=db.queryForObject("SELECT current_node FROM courier_profiles WHERE user_id=?",String.class,uid(rider));
+        var owner=login("customer-login-0001");String id=paid(owner);
+        String pickup="/api/orders/"+id+"/pickup";
+        String delivery="/api/orders/"+id+"/deliver";
+        var confirmation=Map.of("confirm_outside_radius",true);
+
+        assertEquals(403,call("POST",pickup+"/check",owner,null).status);
+        assertEquals(409,action(rider,id,"pickup").status);
+        assertEquals(409,call("POST",pickup,rider,confirmation).status);
+        var check=action(rider,id,"pickup/check");
+        assertEquals(200,check.status,check.body.toString());
+        assertEquals(3,check.body.get("wait_seconds"));
+        assertTrue(((Number)check.body.get("distance_m")).doubleValue()>80);
+        assertEquals(409,call("POST",pickup,rider,confirmation).status);
+        db.update("UPDATE delivery_stop_confirmations SET ready_at=0 WHERE order_id=? AND kind='pickup'",id);
+        assertEquals(200,call("POST",pickup,rider,confirmation).status);
+        assertEquals("picked",order(owner,id).get("status"));
+        assertEquals(locatedNode,
+            db.queryForObject("SELECT current_node FROM courier_profiles WHERE user_id=?",String.class,uid(rider)));
+
+        assertEquals(200,action(rider,id,"start-delivery").status);
+        gps(rider,"P1",2);
+        assertEquals(3,action(rider,id,"deliver/check").body.get("wait_seconds"));
+        db.update("UPDATE delivery_stop_confirmations SET ready_at=0,expires_at=0 WHERE order_id=? AND kind='delivery'",id);
+        assertEquals(409,call("POST",delivery,rider,confirmation).status);
+        assertEquals(3,action(rider,id,"deliver/check").body.get("wait_seconds"));
+        db.update("UPDATE delivery_stop_confirmations SET ready_at=0 WHERE order_id=? AND kind='delivery'",id);
+        assertEquals(200,call("POST",delivery,rider,confirmation).status);
+        assertEquals("delivered",order(owner,id).get("status"));
+        assertEquals(0,db.queryForObject("SELECT COUNT(*) FROM delivery_stop_confirmations WHERE order_id=?",Integer.class,id));
+    }
+
     @Test void concurrentPaymentsAndPickupsHaveSingleFinancialEffect() throws Exception {
         var rider=courier("rider-login-0001","00000000000001");gps(rider,"P1",1);online(rider,true);var customer=login("customer-login-0001");String id=(String)create(customer).body.get("id");
         try(var pool=Executors.newFixedThreadPool(4)){

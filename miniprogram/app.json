@@ -1,0 +1,11 @@
+{
+  "pages": ["pages/home/index", "pages/order/index", "pages/wallet/index", "pages/phone/index", "pages/chat/index"],
+  "window": {
+    "navigationBarTitleText": "野猪代取",
+    "navigationBarBackgroundColor": "#f5f5ef",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f5f5ef"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

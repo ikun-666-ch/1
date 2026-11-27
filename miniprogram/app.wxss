@@ -1,0 +1,43 @@
+page {
+  background: #f5f5ef;
+  color: #182f2a;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  font-size: 30rpx;
+  line-height: 1.5;
+}
+.main { padding: 24rpx 32rpx 52rpx; padding-bottom: calc(52rpx + env(safe-area-inset-bottom)); }
+.card { box-sizing: border-box; margin-bottom: 22rpx; padding: 30rpx; background: #fffefa; border: 1px solid #e1e4d9; border-radius: 28rpx; }
+.section { margin-bottom: 22rpx; font-size: 34rpx; line-height: 1.3; font-weight: 700; }
+.page-head { margin: 8rpx 0 26rpx; }
+.page-title { font-size: 50rpx; font-weight: 750; line-height: 1.24; letter-spacing: -2rpx; }
+.muted, .field-label { color: #52665e; font-size: 26rpx; }
+.field-label { display: block; margin-top: 22rpx; font-weight: 600; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; }
+.field { display: block; box-sizing: border-box; width: 100%; height: 90rpx; margin: 10rpx 0 20rpx; padding: 0 22rpx; color: #182f2a; background: #f8f9f4; border: 1px solid #cdd7cb; border-radius: 18rpx; font-size: 30rpx; }
+textarea.field { height: auto; min-height: 98rpx; padding: 18rpx 22rpx; }
+button { box-sizing: border-box; width: 100%; margin: 16rpx 0 0; padding: 0 22rpx; border-radius: 18rpx; background: #e9efe6; color: #17563f; font-size: 29rpx; font-weight: 600; line-height: 88rpx; }
+button::after { border: 0; }
+button.primary { background: #135740; color: #fff; }
+button[disabled], button.primary[disabled] { color: #64736b; background: #e4e9df; }
+button.quiet { background: transparent; color: #50645a; }
+.error, .notice { margin-bottom: 20rpx; padding: 18rpx 22rpx; border-radius: 16rpx; font-size: 26rpx; }
+.error { color: #983e29; background: #fcece2; }
+.notice { color: #19553c; background: #e6f2df; }
+.list-row { padding: 20rpx 0; border-bottom: 1px solid #e7e9de; overflow-wrap: anywhere; }
+.list-row:last-child { border: 0; padding-bottom: 0; }
+.pill { flex-shrink: 0; display: inline-block; padding: 6rpx 16rpx; border-radius: 40rpx; color: #245941; background: #e5efe0; font-size: 24rpx; font-weight: 600; }
+.pill-warm { color: #844014; background: #fbe8cf; }
+.pill-neutral { color: #57655c; background: #eceee6; }
+.amount { font-weight: 700; font-variant-numeric: tabular-nums; }
+.route-stop { display: flex; align-items: center; gap: 18rpx; min-height: 66rpx; }
+.route-pin { flex: 0 0 40rpx; height: 40rpx; border-radius: 13rpx; text-align: center; line-height: 40rpx; background: #e1efde; color: #245b40; font-size: 23rpx; font-weight: 700; }
+.route-end { color: #804420; background: #f9e6ce; }
+.route-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.wallet-summary { background: #174d3b; border-color: #174d3b; color: #fff; }
+.wallet-summary .muted { color: #d1e4d3; }
+.wallet-amount { margin: 4rpx 0 12rpx; font-size: 64rpx; line-height: 1.25; font-weight: 700; }
+.wallet-actions { display: flex; gap: 14rpx; margin-top: 24rpx; }
+.wallet-actions button { flex: 1; width: 0; margin: 0; background: #30634e; color: #fff; line-height: 76rpx; }
+.wallet-actions button.primary { background: #dbefac; color: #1d422f; }
+map { display: block; width: 100%; height: 440rpx; margin-top: 16rpx; border-radius: 18rpx; }
+image.qr { display: block; width: 300rpx; height: 300rpx; margin: 24rpx auto; }

@@ -1,15 +1,15 @@
 # 响应式管理端使用说明
 
-Java JAR 已内置管理端 HTML/CSS/JavaScript，生产运行不需要Node。浏览器打开与API同源的根地址，例如开发环境 `http://localhost:8000/`。管理员工作台支持手机抽屉导航/订单卡片和电脑侧栏/表格。
+Java JAR 已内置管理端 HTML/CSS/JavaScript，生产运行不需要Node。浏览器打开与 API 同源的 `/admin`，例如开发环境的 `http://localhost:8000/admin`。管理员工作台支持手机抽屉导航/订单卡片和电脑侧栏/表格。
 
 ## 登录与运行模式
 
-- Java服务根地址自动检查 `/health`，进入已连接管理端；初始化未完成显示重试，不创建虚构业务数据。
+- 管理端自动检查 `/health`，进入已连接管理端；初始化未完成显示重试，不创建虚构业务数据。
 - `?mode=live` 强制连接后台，即使没有API也只显示连接失败与重试。
 - `?mode=demo` 明确进入独立浏览器示例。Sites私有预览构建时带有明确的静态模式标记，默认该独立示例，不托管Java/MySQL。
 - 一旦识别过后台或已有会话，健康检查失败不会退回演示。数据读取失败明确显示错误，不以本地样例补全。
 
-真实微信/正式管理员登录尚未接入。开发时设置 `MOCK_LOGIN_ENABLED=true` 与自行生成的随机 `ADMIN_BOOTSTRAP_CODE`，页面提供管理员开发code登录；也可填写已有的管理员Bearer访问令牌。普通用户的会话即使合法也不能进入管理员工作台，服务端仍逐次检查权限。真实部署在认证接入之前不要把开发mock当正式身份验证。
+管理端支持管理员账号密码登录。真实微信登录尚未接入。开发时设置 `MOCK_LOGIN_ENABLED=true` 与自行生成的随机 `ADMIN_BOOTSTRAP_CODE`，页面提供管理员开发code登录。普通用户的会话即使合法也不能进入管理员工作台，服务端仍逐次检查权限。真实部署在认证接入之前不要把开发mock当正式身份验证。
 
 会话令牌只保存到当前标签页sessionStorage，不写入URL、localStorage或项目文件。刷新当前标签可继续使用，关闭标签结束本地存储；服务端TTL以配置为准。401清除私人页面并返回登录。退出会请求后端注销；网络不可用时只清除本地凭据并明确提示服务端会话仍等待到期。停用账号后现有会话立即拒绝访问，恢复后未过期会话可再次使用。
 
@@ -54,6 +54,6 @@ CHECK_PACKAGED_JAR=1 node scripts/java-check.mjs
 
 测试需要JDK21、Maven、Docker。`MVN_BIN`可指定Maven路径。DOM测试不能代替实际手机排版、浏览器地图瓦片和触控验收；详细结果见 [validation.md](validation.md)。完整Compose资源验收和用户服务器部署仍待执行。
 
-手机骑手端入口为`/rider.html`，使用独立会话，不覆盖管理会话。管理员可在本工作台审核其申请、核准点位和查看其路线。骑手使用说明见 [rider-web.md](rider-web.md)。
+手机骑手端入口为 `/rider`，使用独立会话，不覆盖管理会话。管理员可在本工作台审核其申请、核准点位和查看其路线。骑手使用说明见 [rider-web.md](rider-web.md)。
 
-手机优先用户端入口为`/customer.html`，使用第三个独立会话键；用户下单和骑手取送已通过真实Java/MySQL联调。见 [customer-web.md](customer-web.md)。
+手机优先用户端入口为 `/`，使用第三个独立会话键；用户下单和骑手取送已通过真实Java/MySQL联调。见 [customer-web.md](customer-web.md)。

@@ -42,7 +42,7 @@ try{
     let runtime=await launch('qinghe_runtime_check','real');
     try{
       const health=await request(runtime.base,'/health');if(health.database!=='MySQL 8.4'||health.language!=='Java 21'||health.data_mode!=='real'||health.graph_nodes<300)throw Error('Wrong packaged runtime or campus graph');
-      if(!(await (await fetch(runtime.base+'/')).text()).includes('青禾速递'))throw Error('Packaged frontend unavailable');
+      if(!(await (await fetch(runtime.base+'/admin')).text()).includes('野猪代取 · 校园管理工作台'))throw Error('Packaged frontend unavailable');
       const spec=await request(runtime.base,'/v3/api-docs');if(!spec.components.securitySchemes.bearerAuth||!spec.paths['/api/orders/{id}/pickup'])throw Error('Order API schema absent');
       await request(runtime.base,'/api/me',{status:401});await request(runtime.base,'/api/auth/mock-login',{method:'POST',body:{code:'not-a-real-code'},status:503});
       console.log('Packaged JAR verified with default real map, disabled mock login, frontend and protected order APIs.');
@@ -59,7 +59,8 @@ try{
       await call('/api/couriers/me/location',{method:'POST',token:rider,body:{longitude:120.004,latitude:30.002,sequence:1}});
       await call('/api/couriers/me/availability',{method:'POST',token:rider,body:{online:true}});
       const order=await call('/api/orders',{method:'POST',token:owner,key:'packaged-order-0001',status:201,body:{pickup_poi_id:'P1',delivery_poi_id:'D1'}});orderId=order.id;
-      const paid=await call('/api/orders/'+orderId+'/mock-pay',{method:'POST',token:owner});if(paid.status!=='accepted'||!paid.example)throw Error('Packaged dispatch or example labeling failed');
+      const paid=await call('/api/orders/'+orderId+'/mock-pay',{method:'POST',token:owner});if(paid.status!=='pending'||!paid.example)throw Error('Packaged payment queue or example labeling failed');
+      await call('/api/couriers/me/offers/'+orderId+'/claim',{method:'POST',token:rider});
       routeBefore=await call('/api/couriers/me/route',{token:rider});
     }finally{await runtime.stop();}
     runtime=await launch('qinghe_restart_check','example',true,bootstrap);

@@ -15,7 +15,7 @@ async function waitFor(check,message){
   for(let i=0;i<200;i++){if(check())return;await new Promise(resolve=>setTimeout(resolve,30));}
   throw Error('Administrator DOM timeout: '+message);
 }
-const win=new Window({url:base+'/'});win.document.body.innerHTML='<div id="app"></div><div id="overlay"></div><div id="toast"></div>';
+const win=new Window({url:base+'/admin'});win.document.body.innerHTML='<div id="app"></div><div id="overlay"></div><div id="toast"></div>';
 const api=new ApiClient({storage:win.sessionStorage,fetcher:(path,options)=>fetch(new URL(path,base),options)});api.setToken(admin);
 let app;const $=selector=>win.document.querySelector(selector);
 function submit(id,submitter){$('#'+id).dispatchEvent(new win.SubmitEvent('submit',{bubbles:true,cancelable:true,submitter}));}
@@ -45,7 +45,11 @@ try {
   await nav('pois');const form=$('#live-poi-form');
   for(const [name,value] of Object.entries({id:'DOM-EXAMPLE',name:'示例·联调入口',longitude:'120.004',latitude:'30.002',source:'isolated example DOM verification'}))form.elements[name].value=value;
   form.elements.routing_enabled.checked=true;submit('live-poi-form');await new Promise(resolve=>setTimeout(resolve,10));assert.ok($('.live-form-error').textContent.includes('人工核实'));
-  form.elements.coordinates_verified.checked=true;submit('live-poi-form');await saved('save verified point');
+  form.elements.coordinates_verified.checked=true;
+  const poiSubmit=new win.SubmitEvent('submit',{cancelable:true});
+  assert.equal(form.dispatchEvent(poiSubmit),false);
+  await saved('save verified point');
+  assert.equal(app.page,'pois');assert.ok($('#toast').textContent.includes('点位已保存'));
   const poi=(await request('/api/admin/pois',admin)).items.find(p=>p.id==='DOM-EXAMPLE');assert.equal(poi.routing_enabled,true);assert.equal(poi.version,1);assert.ok(poi.node);
   // Simulate another administrator changing settings while this form is open.
   await nav('settings');const original=app.payload.settings;
@@ -54,7 +58,7 @@ try {
   for(const name of ['walking_speed_mps','base_price','step_price'])$('[name="'+name+'"]').step='any';
   $('[name="base_price"]').value='3';submit('live-settings-form');await saved('settings conflict');assert.ok($('.live-form-error').textContent.includes('版本'));assert.equal($('[name="base_price"]').value,'3');
   await app.load();for(const name of ['walking_speed_mps','base_price','step_price'])$('[name="'+name+'"]').step='any';$('[name="base_price"]').value='3';submit('live-settings-form');await saved('save settings');assert.equal(Number((await request('/api/admin/settings',admin)).base_price),3);
-  await nav('routes');assert.ok($('[data-live-map] svg'));assert.equal(app.payload.routes.coordinate_system,'WGS84');
+  await nav('locations');assert.ok($('[data-live-map] svg'));assert.ok($('#live-location-select'));
   await app.logout();assert.equal(api.token,'');assert.equal($('#app nav'),null);
-  console.log('Administrator DOM verified against packaged Java/MySQL: authentication, approval, cancellation/refund, account state, POI verification, stale settings and route rendering.');
+  console.log('Administrator DOM verified against packaged Java/MySQL: authentication, approval, cancellation/refund, account state, POI verification, stale settings and the rider location view.');
 } finally {await win.happyDOM.abort();win.close();}

@@ -1,0 +1,2 @@
+.wallet-summary .wallet-amount { margin-top: 8rpx; }
+.list-row .row { align-items: baseline; }

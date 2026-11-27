@@ -2,10 +2,12 @@ package cn.qinghe.campus.business;
 
 import cn.qinghe.campus.api.*;
 import cn.qinghe.campus.api.Security.Principal;
+import cn.qinghe.campus.wallet.WalletService;
 import cn.qinghe.campus.geo.Geo;
 import cn.qinghe.campus.geo.Geo.Point;
 import cn.qinghe.campus.planner.*;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
@@ -17,8 +19,23 @@ import static cn.qinghe.campus.planner.Models.*;
  * A fresh planner is hydrated per transaction, so rollbacks cannot leak memory state. */
 @Service
 public class DispatchService {
-    private final JdbcTemplate db;private final BusinessDataset data;
-    public DispatchService(JdbcTemplate db,BusinessDataset data){this.db=db;this.data=data;}
+    private static final int STOP_RADIUS_METERS = 80;
+    private static final int STOP_CONFIRMATION_SECONDS = 3;
+    private static final int STOP_CONFIRMATION_TTL_SECONDS = 120;
+    private final JdbcTemplate db;private final BusinessDataset data;private final WalletService wallet;
+    private final boolean studentVerificationRequired;
+    @Value("${app.automatic-assignment:false}") private boolean automaticAssignment;
+    @Value("${app.order-communication-required:false}") private boolean communicationRequired;
+
+    private void requireCustomerPhone(Principal actor){
+        if(communicationRequired&&!Boolean.TRUE.equals(db.queryForObject(
+            "SELECT EXISTS(SELECT 1 FROM users WHERE id=? AND phone IS NOT NULL AND phone_verified_at IS NOT NULL)",
+            Boolean.class,actor.id())))throw new ApiException(403,"请先在个人中心验证手机号");
+    }
+    public DispatchService(JdbcTemplate db,BusinessDataset data,WalletService wallet,
+                           @Value("${app.student-verification-required}") boolean studentVerificationRequired){
+        this.db=db;this.data=data;this.wallet=wallet;this.studentVerificationRequired=studentVerificationRequired;
+    }
     static double number(Map<String,Object> row,String key){return ((Number)row.get(key)).doubleValue();}
     static boolean yes(Object value){return Boolean.TRUE.equals(value)||"1".equals(String.valueOf(value));}
     static String text(String value){return value==null?"":value;}
@@ -30,7 +47,14 @@ public class DispatchService {
     }
     private void bump(){db.update("UPDATE dispatch_state SET revision=revision+1 WHERE id=1");db.update("UPDATE cache_revisions SET revision=revision+1 WHERE id=1");}
     private void admin(Principal actor){if(!actor.role().equals("admin"))throw new ApiException(403,"需要管理员权限");}
-    private void verified(String id){if(db.queryForObject("SELECT COUNT(*) FROM student_identities WHERE user_id=?",Integer.class,id)==0)throw new ApiException(403,"请先通过本校学生认证");}
+    private void requireCourier(Principal actor){
+        if(!db.queryForObject("""
+            SELECT EXISTS(SELECT 1 FROM users u LEFT JOIN student_identities s ON s.user_id=u.id
+            WHERE u.id=? AND (u.role='courier' OR s.courier_approved=TRUE)
+              AND (? OR (u.student_number IS NOT NULL AND u.courier_full_name IS NOT NULL)))
+            """,Boolean.class,actor.id(),!studentVerificationRequired))
+            throw new ApiException(403,"需要骑手权限，请先完善骑手资料");
+    }
     private Map<String,Object> row(String id){var rows=db.queryForList("SELECT * FROM delivery_orders WHERE id=?",id);if(rows.isEmpty())throw new ApiException(404,"订单不存在");return rows.getFirst();}
     private void participant(Principal actor,Map<String,Object> order){if(!actor.role().equals("admin")&&!actor.id().equals(order.get("owner_id"))&&!actor.id().equals(order.get("courier_id")))throw new ApiException(404,"订单不存在");}
     private void owner(Principal actor,Map<String,Object> order){if(!actor.id().equals(order.get("owner_id")))throw new ApiException(403,"仅下单用户可操作");}
@@ -46,11 +70,11 @@ public class DispatchService {
         var pickup=usable(input.pickupPoiId(),"pickup");var delivery=usable(input.deliveryPoiId(),"delivery");
         double distance=data.network.distance((String)pickup.get("node"),(String)delivery.get("node"));
         if(!Double.isFinite(distance))throw new ApiException(422,"取送点路网不连通");var rules=settings();
-        return Map.of("distance_m",distance,"amount",pricing(rules).quote(distance),"currency","CNY","pricing_version",rules.get("version"),"example",data.example,"payment_provider","mock","pricing",Map.of("base_price",rules.get("base_price"),"included_distance_m",rules.get("included_distance_m"),"step_distance_m",rules.get("step_distance_m"),"step_price",rules.get("step_price")));
+        return Map.of("distance_m",distance,"amount",pricing(rules).quote(distance),"currency","CNY","pricing_version",rules.get("version"),"example",data.example,"payment_provider",wallet.enabled()?"wallet":"mock","pricing",Map.of("base_price",rules.get("base_price"),"included_distance_m",rules.get("included_distance_m"),"step_distance_m",rules.get("step_distance_m"),"step_price",rules.get("step_price")));
     }
     @Transactional(readOnly=true) public Map<String,Object> quote(BusinessInputs.OrderInput input){return quoteInternal(input);}
     @Transactional public Map<String,Object> create(Principal actor,String key,BusinessInputs.OrderInput input){
-        lock(actor);if(key==null||!key.matches("[A-Za-z0-9_-]{8,64}"))throw new ApiException(422,"Idempotency-Key 须为8至64位字母、数字、下划线或短横线");
+        lock(actor);requireCustomerPhone(actor);if(key==null||!key.matches("[A-Za-z0-9_-]{8,64}"))throw new ApiException(422,"Idempotency-Key 须为8至64位字母、数字、下划线或短横线");
         String requestHash=hash(java.util.stream.Stream.of(input.pickupPoiId(),input.deliveryPoiId(),text(input.pickupCode()),text(input.note())).map(v->Base64.getEncoder().encodeToString(v.getBytes(java.nio.charset.StandardCharsets.UTF_8))).collect(java.util.stream.Collectors.joining(".")));
         var previous=db.queryForList("SELECT * FROM delivery_orders WHERE owner_id=? AND request_key=?",actor.id(),key);
         if(!previous.isEmpty()){
@@ -68,13 +92,14 @@ public class DispatchService {
     private record Snapshot(Planner planner,Map<String,Map<String,Object>> orders) {}
     private Snapshot hydrate(){
         var rules=settings();var couriers=new ArrayList<Courier>();
-        for(var p:db.queryForList("SELECT c.*,u.disabled,s.user_id AS verified FROM courier_profiles c JOIN users u ON u.id=c.user_id LEFT JOIN student_identities s ON s.user_id=c.user_id ORDER BY c.user_id")){
+        for(var p:db.queryForList("SELECT c.*,u.disabled,((u.role='courier' OR s.courier_approved=TRUE) AND (? OR (u.student_number IS NOT NULL AND u.courier_full_name IS NOT NULL))) AS can_dispatch FROM courier_profiles c JOIN users u ON u.id=c.user_id LEFT JOIN student_identities s ON s.user_id=c.user_id ORDER BY c.user_id",!studentVerificationRequired)){
             if(p.get("current_node")==null)continue;
             var c=new Courier((String)p.get("user_id"),(String)p.get("current_node"),((Number)rules.get("capacity")).intValue());
-            c.online=yes(p.get("online"));c.acceptingNewOrders=c.online&&fresh(p)&&!yes(p.get("disabled"))&&p.get("verified")!=null;
+            c.online=yes(p.get("online"));c.acceptingNewOrders=c.online&&fresh(p)&&!yes(p.get("disabled"))&&yes(p.get("can_dispatch"));
             couriers.add(c);
         }
         var planner=new Planner(data.network,couriers,number(rules,"walking_speed_mps"),Planner.Strategy.DYNAMIC,20);
+        planner.automaticAssignment=automaticAssignment;
         var originals=new LinkedHashMap<String,Map<String,Object>>();
         for(var row:db.queryForList("SELECT * FROM delivery_orders WHERE payment_status='paid' AND status IN ('pending','accepted','picked','delivering') ORDER BY created_at,id")){
             var o=new Order((String)row.get("id"),(String)row.get("pickup_node"),(String)row.get("delivery_node"),number(row,"created_at"));
@@ -112,13 +137,18 @@ public class DispatchService {
         }
         bump();
     }
-    @Transactional public Map<String,Object> pay(Principal actor,String id){
+    @Transactional public Map<String,Object> pay(Principal actor,String id){return payOrder(actor,id,false);}
+    private Map<String,Object> payOrder(Principal actor,String id,boolean useWallet){
+        if (useWallet) wallet.requireEnabled();
+        else if (wallet.enabled()) throw new ApiException(409,"请使用钱包付款");
         lock(actor);var row=row(id);owner(actor,row);
         if(row.get("payment_status").equals("paid"))return detail(actor,id);
+        requireCustomerPhone(actor);
         if(!row.get("payment_status").equals("unpaid")||!row.get("status").equals("pending"))throw new ApiException(409,"当前订单不能支付");
-        db.update("INSERT INTO mock_payments(id,order_id,kind,amount,occurred_at) VALUES(?,?,'charge',?,?)",id(),id,row.get("amount"),now());
+        if (useWallet) wallet.charge(actor.id(),id,(BigDecimal)row.get("amount"));
+        else db.update("INSERT INTO mock_payments(id,order_id,kind,amount,occurred_at) VALUES(?,?,'charge',?,?)",id(),id,row.get("amount"),now());
         db.update("UPDATE delivery_orders SET payment_status='paid',paid_at=?,version=version+1 WHERE id=?",now(),id);
-        event(id,actor,"mock_paid","pending","pending",null,"");var snapshot=hydrate();snapshot.planner.retryQueue();save(snapshot,actor);return detail(actor,id);
+        event(id,actor,useWallet?"wallet_paid":"mock_paid","pending","pending",null,"");var snapshot=hydrate();snapshot.planner.retryQueue();save(snapshot,actor);return detail(actor,id);
     }
     @Transactional public Map<String,Object> cancel(Principal actor,String id,String reason){
         lock(actor);var row=row(id);if(!actor.id().equals(row.get("owner_id"))){admin(actor);if(text(reason).isBlank())throw new ApiException(422,"管理员取消需填写原因");}
@@ -126,13 +156,14 @@ public class DispatchService {
         if(!Set.of("pending","accepted").contains(row.get("status")))throw new ApiException(409,"已取件订单不可取消");
         if(row.get("payment_status").equals("paid")){
             var snapshot=hydrate();snapshot.planner.cancel(id);save(snapshot,actor);
-            db.update("INSERT INTO mock_payments(id,order_id,kind,amount,occurred_at) VALUES(?,?,'refund',?,?)",id(),id,row.get("amount"),now());
+            if (!wallet.refundOrder((String)row.get("owner_id"),id))
+                db.update("INSERT INTO mock_payments(id,order_id,kind,amount,occurred_at) VALUES(?,?,'refund',?,?)",id(),id,row.get("amount"),now());
             db.update("UPDATE delivery_orders SET payment_status='refunded',cancelled_at=?,version=version+1 WHERE id=?",now(),id);
         }else{db.update("UPDATE delivery_orders SET status='cancelled',cancelled_at=?,version=version+1 WHERE id=?",now(),id);bump();}
         event(id,actor,"cancelled",(String)row.get("status"),"cancelled",null,text(reason));return detail(actor,id);
     }
     @Transactional public Map<String,Object> location(Principal actor,BusinessInputs.Location input){
-        lock(actor);verified(actor.id());var snap=data.snap(input.longitude(),input.latitude());
+        lock(actor);requireCourier(actor);var snap=data.snap(input.longitude(),input.latitude());
         db.update("INSERT IGNORE INTO courier_profiles(user_id) VALUES(?)",actor.id());var p=profile(actor.id());
         long previous=((Number)p.get("location_sequence")).longValue();
         if(input.sequence()<=previous){
@@ -146,29 +177,78 @@ public class DispatchService {
         c.route=Insertion.improve(c.currentNode,c.route,c.capacity,c.carried,data.network::distance,20);snapshot.planner.retryQueue();save(snapshot,actor);return profile(actor.id());
     }
     @Transactional public Map<String,Object> availability(Principal actor,boolean online){
-        lock(actor);verified(actor.id());var p=profile(actor.id());if(online&&!fresh(p))throw new ApiException(409,"请先上报5分钟内的位置");
+        lock(actor);requireCourier(actor);var p=profile(actor.id());if(online&&!fresh(p))throw new ApiException(409,"请先上报5分钟内的位置");
         var snapshot=hydrate();var c=snapshot.planner.couriers.get(actor.id());c.acceptingNewOrders=online;
         try{snapshot.planner.setOnline(actor.id(),online);}catch(IllegalArgumentException e){throw new ApiException(409,e.getMessage());}
         save(snapshot,actor);return profile(actor.id());
     }
-    @Transactional public Map<String,Object> stop(Principal actor,String id,Kind kind){
-        lock(actor);verified(actor.id());var row=row(id);if(!actor.id().equals(row.get("courier_id")))throw new ApiException(403,"仅接单骑手可操作");
-        String expected=kind==Kind.PICKUP?"accepted":"delivering";
-        if(!row.get("status").equals(expected))throw new ApiException(409,"订单状态不允许此操作");
-        var p=profile(actor.id());if(!fresh(p))throw new ApiException(409,"请先更新位置");
-        String prefix=kind==Kind.PICKUP?"pickup":"delivery";
-        if(Geo.meters(new Point(number(p,"longitude"),number(p,"latitude")),new Point(number(row,prefix+"_longitude"),number(row,prefix+"_latitude")))>80)throw new ApiException(409,"距离停靠点超过80米");
-        var snapshot=hydrate();var c=snapshot.planner.couriers.get(actor.id());c.currentNode=(String)row.get(prefix+"_node");
-        try{snapshot.planner.complete(actor.id(),id,kind,now());}catch(IllegalArgumentException e){throw new ApiException(409,e.getMessage());}
-        save(snapshot,actor);return detail(actor,id);
+    private record StopContext(Map<String,Object> order, String point, String kind, double distance) {}
+
+    private StopContext stopContext(Principal actor,String id,Kind kind){
+        requireCourier(actor);
+        var order=row(id);
+        if(!actor.id().equals(order.get("courier_id")))throw new ApiException(403,"仅接单骑手可操作");
+        if(!order.get("status").equals(kind==Kind.PICKUP?"accepted":"delivering"))throw new ApiException(409,"订单状态不允许此操作");
+        var profile=profile(actor.id());
+        if(!fresh(profile))throw new ApiException(409,"请先更新位置");
+        String point=kind==Kind.PICKUP?"pickup":"delivery";
+        var position=new Point(number(profile,"longitude"),number(profile,"latitude"));
+        var entrance=new Point(number(order,point+"_longitude"),number(order,point+"_latitude"));
+        return new StopContext(order,point,kind.name().toLowerCase(Locale.ROOT),Geo.meters(position,entrance));
+    }
+
+    @Transactional public Map<String,Object> checkStop(Principal actor,String id,Kind kind){
+        lock(actor);
+        var stop=stopContext(actor,id,kind);
+        var first=db.queryForList("SELECT order_id,kind FROM courier_route_stops WHERE courier_id=? AND position=0",actor.id());
+        if(first.isEmpty()||!id.equals(first.getFirst().get("order_id"))||!stop.kind().equals(first.getFirst().get("kind")))
+            throw new ApiException(409,"任务已更新，请核对新的下一站");
+        int wait=stop.distance()>STOP_RADIUS_METERS?STOP_CONFIRMATION_SECONDS:0;
+        if(wait>0){
+            double time=now();
+            db.update("DELETE FROM delivery_stop_confirmations WHERE expires_at<?",time);
+            db.update("DELETE FROM delivery_stop_confirmations WHERE order_id=? AND kind=?",id,stop.kind());
+            db.update("""
+                INSERT INTO delivery_stop_confirmations(order_id,kind,courier_id,order_version,ready_at,expires_at)
+                VALUES(?,?,?,?,?,?)
+                """,id,stop.kind(),actor.id(),stop.order().get("version"),time+wait,time+STOP_CONFIRMATION_TTL_SECONDS);
+        }
+        return Map.of("distance_m",Math.ceil(stop.distance()),"wait_seconds",wait);
+    }
+
+    @Transactional public Map<String,Object> stop(Principal actor,String id,Kind kind,BusinessInputs.StopConfirmation confirmation){
+        lock(actor);
+        var stop=stopContext(actor,id,kind);
+        boolean outside=stop.distance()>STOP_RADIUS_METERS;
+        if(outside){
+            if(confirmation==null||!Boolean.TRUE.equals(confirmation.confirmOutsideRadius()))throw new ApiException(409,"距离停靠点超过80米，请重新打开确认提示");
+            double time=now();
+            var ready=db.queryForObject("""
+                SELECT EXISTS(SELECT 1 FROM delivery_stop_confirmations
+                  WHERE order_id=? AND kind=? AND courier_id=? AND order_version=? AND ready_at<=? AND expires_at>=?)
+                """,Boolean.class,id,stop.kind(),actor.id(),stop.order().get("version"),time,time);
+            if(!Boolean.TRUE.equals(ready))throw new ApiException(409,"请等待倒计时结束；提示已过期时请重新确认");
+        }
+        String image=confirmation==null?null:confirmation.deliveryPhoto();
+        if(kind==Kind.DELIVERY&&communicationRequired&&image==null)throw new ApiException(422,"请先拍摄送达照片");
+        byte[] photo=kind==Kind.DELIVERY&&image!=null?DeliveryPhoto.jpeg(image):null;
+        var snapshot=hydrate();
+        if(!outside)snapshot.planner.couriers.get(actor.id()).currentNode=(String)stop.order().get(stop.point()+"_node");
+        try{snapshot.planner.complete(actor.id(),id,kind,now(),outside);}catch(IllegalArgumentException e){throw new ApiException(409,e.getMessage());}
+        save(snapshot,actor);
+        db.update("DELETE FROM delivery_stop_confirmations WHERE order_id=? AND kind=?",id,stop.kind());
+        if(photo!=null)db.update("INSERT INTO order_delivery_photos(order_id,courier_id,jpeg,created_at) VALUES(?,?,?,?)",id,actor.id(),photo,now());
+        return detail(actor,id);
     }
     @Transactional public Map<String,Object> startDelivery(Principal actor,String id){
-        lock(actor);verified(actor.id());var order=row(id);if(!actor.id().equals(order.get("courier_id")))throw new ApiException(403,"仅接单骑手可操作");
+        lock(actor);requireCourier(actor);var order=row(id);if(!actor.id().equals(order.get("courier_id")))throw new ApiException(403,"仅接单骑手可操作");
         change(actor,order,Status.DELIVERING,"start_delivery");return detail(actor,id);
     }
     @Transactional public Map<String,Object> confirm(Principal actor,String id){
         lock(actor);var order=row(id);owner(actor,order);if(order.get("status").equals("completed"))return detail(actor,id);
-        change(actor,order,Status.COMPLETED,"confirmed");db.update("UPDATE delivery_orders SET completed_at=? WHERE id=?",now(),id);return detail(actor,id);
+        change(actor,order,Status.COMPLETED,"confirmed");
+        wallet.settleOrder((String)order.get("courier_id"),id);
+        db.update("UPDATE delivery_orders SET completed_at=? WHERE id=?",now(),id);return detail(actor,id);
     }
     private void change(Principal actor,Map<String,Object> order,Status target,String kind){
         try{transition(Status.valueOf(((String)order.get("status")).toUpperCase(Locale.ROOT)),target);}catch(IllegalArgumentException e){throw new ApiException(409,"非法订单状态流转");}
@@ -176,16 +256,47 @@ public class DispatchService {
         event((String)order.get("id"),actor,kind,(String)order.get("status"),to,(String)order.get("courier_id"),"");bump();
     }
     @Transactional public Map<String,Object> review(Principal actor,String id,BusinessInputs.Review input){
-        lock(actor);var order=row(id);if(!actor.id().equals(order.get("owner_id"))&&!actor.id().equals(order.get("courier_id")))throw new ApiException(404,"订单不存在");
-        if(!order.get("status").equals("completed"))throw new ApiException(409,"确认完成后才能评价");
-        if(db.queryForObject("SELECT COUNT(*) FROM order_reviews WHERE order_id=? AND reviewer_id=?",Integer.class,id,actor.id())>0)throw new ApiException(409,"已评价");
-        String reviewee=(String)(actor.id().equals(order.get("owner_id"))?order.get("courier_id"):order.get("owner_id"));
-        db.update("INSERT INTO order_reviews(id,order_id,reviewer_id,reviewee_id,score,comment,created_at) VALUES(?,?,?,?,?,?,?)",id(),id,actor.id(),reviewee,input.score(),text(input.comment()),now());bump();return Map.of("order_id",id,"score",input.score(),"reviewee_id",reviewee);
+        lock(actor);
+        var order=row(id);
+        String owner=(String)order.get("owner_id"), courier=(String)order.get("courier_id");
+        if(!actor.id().equals(owner)&&!actor.id().equals(courier))throw new ApiException(404,"订单不存在");
+        if(!reviewable(order))throw new ApiException(409,"订单完成结算后才能评价");
+        if(Boolean.TRUE.equals(db.queryForObject(
+            "SELECT EXISTS(SELECT 1 FROM order_reviews WHERE order_id=? AND reviewer_id=?)",Boolean.class,id,actor.id())))
+            throw new ApiException(409,"已评价");
+        String reviewee=actor.id().equals(owner)?courier:owner;
+        db.update("INSERT INTO order_reviews(id,order_id,reviewer_id,reviewee_id,score,comment,created_at) VALUES(?,?,?,?,?,?,?)",
+            id(),id,actor.id(),reviewee,input.score(),text(input.comment()),now());
+        bump();
+        return Map.of("order_id",id,"score",input.score(),"reviewee_id",reviewee);
+    }
+    private boolean reviewable(Map<String,Object> order){
+        return "completed".equals(order.get("status"))&&"paid".equals(order.get("payment_status"))
+            &&order.get("completed_at")!=null&&order.get("courier_id")!=null
+            &&!Objects.equals(order.get("owner_id"),order.get("courier_id"));
+    }
+    private void putReviewState(Principal actor,Map<String,Object> order){
+        String owner=(String)order.get("owner_id"),courier=(String)order.get("courier_id");
+        boolean eligible=reviewable(order)&&(actor.id().equals(owner)||actor.id().equals(courier));
+        List<Map<String,Object>> reviews=eligible?db.queryForList("""
+            SELECT reviewer_id,reviewee_id,score,comment,created_at FROM order_reviews
+            WHERE order_id=? AND ((reviewer_id=? AND reviewee_id=?) OR (reviewer_id=? AND reviewee_id=?))
+            ORDER BY created_at,id
+            """,order.get("id"),owner,courier,courier,owner):List.of();
+        boolean reviewed=reviews.stream().anyMatch(review->actor.id().equals(review.get("reviewer_id")));
+        boolean published=reviews.size()==2;
+        order.put("reviewed",reviewed);
+        order.put("can_review",eligible&&!reviewed);
+        order.put("reviews_published",published);
+        order.put("reviews",published?reviews:List.of());
     }
     @Transactional(readOnly=true) public Map<String,Object> detail(Principal actor,String id){
         var row=row(id);participant(actor,row);row.remove("request_key");row.remove("request_hash");
+        row.put("payment_provider",db.queryForObject("SELECT EXISTS(SELECT 1 FROM wallet_order_charges WHERE order_id=?)",Boolean.class,id)?"wallet":"mock");
         row.put("events",db.queryForList("SELECT kind,from_status,to_status,courier_id,occurred_at,reason FROM order_events WHERE order_id=? ORDER BY occurred_at,id",id));
-        row.put("reviews",db.queryForList("SELECT reviewer_id,reviewee_id,score,comment,created_at FROM order_reviews WHERE order_id=? ORDER BY created_at,id",id));row.put("example",data.example);return row;
+        putReviewState(actor,row);
+        row.put("example",data.example);
+        return row;
     }
     @Transactional(readOnly=true) public Map<String,Object> orders(Principal actor,int limit,int offset,String status,String query){
         if(status!=null&&!Arrays.stream(Status.values()).anyMatch(s->s.name().equalsIgnoreCase(status)))throw new ApiException(422,"未知订单状态");
@@ -196,10 +307,10 @@ public class DispatchService {
         return Map.of("total",total,"items",db.queryForList("SELECT id,owner_id,pickup_name,delivery_name,distance_m,amount,status,payment_status,courier_id,created_at,version FROM delivery_orders"+where+" ORDER BY created_at DESC,id LIMIT ? OFFSET ?",args.toArray()),"example",data.example);
     }
     @Transactional(readOnly=true) public Map<String,Object> tasks(Principal actor){
-        verified(actor.id());return Map.of("items",db.queryForList("SELECT id,pickup_poi_id,delivery_poi_id,pickup_name,delivery_name,status,pickup_code,note,amount FROM delivery_orders WHERE courier_id=? AND status IN ('accepted','picked','delivering') ORDER BY created_at,id",actor.id()),"example",data.example);
+        requireCourier(actor);return Map.of("items",db.queryForList("SELECT id,pickup_poi_id,delivery_poi_id,pickup_name,delivery_name,status,pickup_code,note,amount FROM delivery_orders WHERE courier_id=? AND status IN ('accepted','picked','delivering') ORDER BY created_at,id",actor.id()),"example",data.example);
     }
     @Transactional(readOnly=true) public Map<String,Object> route(Principal actor,String courier,String coordinateSystem){
-        if(!actor.id().equals(courier))admin(actor);else verified(actor.id());
+        if(!actor.id().equals(courier))admin(actor);else requireCourier(actor);
         if(!Set.of("wgs84","gcj02").contains(coordinateSystem))throw new ApiException(422,"coordinate_system 须为 wgs84 或 gcj02");
         var p=profile(courier);if(p.get("current_node")==null)throw new ApiException(409,"请先上报位置");
         var snapshot=hydrate();var result=new LinkedHashMap<>(snapshot.planner.planRoute(courier));
@@ -214,7 +325,8 @@ public class DispatchService {
         c.current_node,c.longitude,c.latitude,c.location_at,c.location_sequence,c.route_version,
         s.verified_at,(SELECT COUNT(*) FROM delivery_orders o WHERE o.courier_id=u.id AND o.status IN ('picked','delivering')) AS load_count,
         (SELECT COUNT(*) FROM delivery_orders o WHERE o.courier_id=u.id AND o.status IN ('accepted','picked','delivering')) AS task_count
-        FROM student_identities s JOIN users u ON u.id=s.user_id LEFT JOIN courier_profiles c ON c.user_id=u.id ORDER BY u.id
+        FROM users u LEFT JOIN student_identities s ON s.user_id=u.id LEFT JOIN courier_profiles c ON c.user_id=u.id
+        WHERE u.role='courier' OR s.courier_approved=TRUE ORDER BY u.id
         """));}
     @Transactional(readOnly=true) public Map<String,Object> pois(String system){
         if(!Set.of("wgs84","gcj02").contains(system))throw new ApiException(422,"coordinate_system 须为 wgs84 或 gcj02");
@@ -262,7 +374,8 @@ public class DispatchService {
     }
     private static final String USER_VIEW="""
         SELECT u.id,u.display_name,u.role,u.disabled,(s.user_id IS NOT NULL) AS campus_student_verified,
-        s.verified_at FROM users u LEFT JOIN student_identities s ON s.user_id=u.id
+        s.verified_at,COALESCE(s.courier_approved,FALSE) AS courier_student_verified
+        FROM users u LEFT JOIN student_identities s ON s.user_id=u.id
         """;
     @Transactional(readOnly=true) public Map<String,Object> users(int limit,int offset,String query){
         String where=" WHERE 1=1";var args=new ArrayList<Object>();
@@ -285,9 +398,27 @@ public class DispatchService {
         db.update("INSERT INTO account_audits(id,user_id,actor_id,disabled,reason,occurred_at) VALUES(?,?,?,?,?,?)",id(),id,actor.id(),disabled,reason,now());return user(id);
     }
 
+    @Transactional
+    public Map<String,Object> claim(Principal actor,String id){
+        lock(actor);
+        requireCourier(actor);
+        var order=row(id);
+        if(actor.id().equals(order.get("courier_id"))&&Set.of("accepted","picked","delivering").contains(order.get("status")))
+            return Map.of("id",id);
+        if(actor.id().equals(order.get("owner_id")))throw new ApiException(403,"不能接自己的订单");
+        if(!"pending".equals(order.get("status"))||!"paid".equals(order.get("payment_status"))||order.get("courier_id")!=null)
+            throw new ApiException(409,"订单已被接走或已不可接");
+        var profile=profile(actor.id());
+        if(!yes(profile.get("online"))||!fresh(profile))throw new ApiException(409,"请上线并更新位置后再接单");
+        var snapshot=hydrate();
+        if(!snapshot.planner.claim(id,actor.id()))throw new ApiException(409,"当前路线无法加入该订单，请先完成手上的任务");
+        save(snapshot,actor);
+        return Map.of("id",id);
+    }
+
     /** One repeatable-read snapshot for the mobile rider; no profile is created by a read. */
     @Transactional(readOnly=true) public Map<String,Object> riderDashboard(Principal actor){
-        verified(actor.id());var profiles=db.queryForList("SELECT * FROM courier_profiles WHERE user_id=?",actor.id());
+        requireCourier(actor);var profiles=db.queryForList("SELECT * FROM courier_profiles WHERE user_id=?",actor.id());
         var profile=new LinkedHashMap<String,Object>();
         profile.put("user_id",actor.id());profile.put("online",false);profile.put("location_sequence",-1L);
         profile.put("longitude",null);profile.put("latitude",null);profile.put("location_at",null);profile.put("route_version",0L);
@@ -300,11 +431,17 @@ public class DispatchService {
         Object route=null;if(profile.get("current_node")!=null){var snapshot=hydrate();route=snapshot.planner.planRoute(actor.id());}
         var result=new LinkedHashMap<String,Object>();result.put("profile",profile);result.put("tasks",tasks);result.put("route",route);
         result.put("carried_count",tasks.stream().filter(t->Set.of("picked","delivering").contains(t.get("status"))).count());
+        result.put("manual_claim",!automaticAssignment);
+        result.put("available_orders",!automaticAssignment&&yes(profile.get("online"))&&fresh(profile)?db.queryForList("""
+            SELECT id,pickup_name,delivery_name,distance_m,amount
+            FROM delivery_orders WHERE payment_status='paid' AND status='pending' AND courier_id IS NULL AND owner_id<>?
+            ORDER BY created_at,id LIMIT 50
+            """,actor.id()):List.of());
         result.put("location_stale",!fresh(profile));result.put("dispatch_revision",db.queryForObject("SELECT revision FROM dispatch_state WHERE id=1",Long.class));
         result.put("capacity",settings().get("capacity"));result.put("example",data.example);result.put("coordinate_system","WGS84");return result;
     }
     @Transactional(readOnly=true) public Map<String,Object> riderHistory(Principal actor,int limit,int offset,String status){
-        verified(actor.id());if(!Set.of("all","delivered","completed").contains(status))throw new ApiException(422,"历史仅支持待确认或已完成订单");
+        requireCourier(actor);if(!Set.of("all","delivered","completed").contains(status))throw new ApiException(422,"历史仅支持待确认或已完成订单");
         String where=" WHERE o.courier_id=? AND o.status IN ('delivered','completed')";var args=new ArrayList<Object>();args.add(actor.id());
         if(!status.equals("all")){where+=" AND o.status=?";args.add(status);}
         long total=db.queryForObject("SELECT COUNT(*) FROM delivery_orders o"+where,Long.class,args.toArray());
@@ -372,6 +509,9 @@ public class DispatchService {
         return result;
     }
     @Transactional public Map<String,Object> customerPay(Principal actor,String id){lock(actor);customerRow(actor,id);return pay(actor,id);}
+    @Transactional public Map<String,Object> customerWalletPay(Principal actor,String id){
+        lock(actor);customerRow(actor,id);return payOrder(actor,id,true);
+    }
     @Transactional public Map<String,Object> customerCancel(Principal actor,String id,String reason){lock(actor);customerRow(actor,id);return cancel(actor,id,reason);}
     @Transactional public Map<String,Object> customerConfirm(Principal actor,String id){lock(actor);customerRow(actor,id);return confirm(actor,id);}
     @Transactional public Map<String,Object> customerReview(Principal actor,String id,BusinessInputs.Review input){lock(actor);customerRow(actor,id);return review(actor,id,input);}

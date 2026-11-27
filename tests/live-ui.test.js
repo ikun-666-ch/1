@@ -44,7 +44,13 @@ test('connected dashboard displays actual totals and never reads demo localStora
   assert.ok(c.text().includes('累计订单'));assert.ok(c.text().includes('¥2.50'));assert.ok(c.text().includes('实际业务记录'));assert.ok(!c.text().includes('本日示例订单'));
   c.win.localStorage.setItem('qinghe-admin-v1',JSON.stringify({orders:[{id:'demo-poison'}]}));await c.app.load();assert.ok(!c.text().includes('demo-poison'));
   assert.ok(c.$('[data-live-map] svg'));assert.equal(c.$('[data-live-map] svg circle'),null);
-  assert.equal(c.calls.filter(v=>v.path==='/api/admin/dispatch/routes').length,2);
+  assert.ok(c.calls.every(v=>v.path!=='/api/admin/dispatch/routes'));
+  c.data['/api/admin/couriers'].items[0]={user_id:'rider-1',display_name:'在线骑手',online:true,longitude:108.91,latitude:34.17,location_at:1700000000,task_count:1};
+  await nav(c,'locations');
+  assert.equal(c.$('[data-live-map] circle title').textContent,'在线骑手');
+  assert.equal(c.$('[data-live-action="replan"]'),null);
+  assert.ok(c.text().includes('最近上报'));
+  c.win.clearTimeout(c.app.locationTimer);
 });
 test('mobile navigation closes its drawer and order search is performed on the server',async()=>{
   const c=await setup();c.$('[data-live-action="menu"]').click();assert.ok(c.$('.sidebar.open'));await nav(c,'orders');assert.equal(c.$('.sidebar.open'),null);
@@ -79,7 +85,24 @@ test('pending POI has blank coordinates and map selection does not auto-verify o
   const c=await setup();await nav(c,'pois');assert.equal(c.$('[name="longitude"]').value,'');assert.equal(c.$('[name="latitude"]').value,'');
   c.app.pickPoint({longitude:108.92,latitude:34.18});assert.equal(c.$('[name="longitude"]').value,'108.9200000');assert.equal(c.$('[name="coordinates_verified"]').checked,false);assert.equal(c.$('[name="routing_enabled"]').checked,false);
   c.$('[name="id"]').value='NEW';c.$('[name="name"]').value='待核实入口';c.$('[name="source"]').value='实地记录';c.$('[name="routing_enabled"]').checked=true;
-  submit(c,'live-poi-form');await settle();assert.ok(c.$('.live-form-error').textContent.includes('人工核实'));assert.equal(c.calls.filter(v=>v.method==='PUT').length,0);
+  c.$('[name="longitude"]').value='';c.$('[name="latitude"]').value='';
+  submit(c,'live-poi-form');await settle();assert.ok(c.$('.live-form-error').textContent.includes('经纬度'));
+  assert.equal(c.calls.filter(v=>v.method==='PUT').length,0);
+  c.app.pickPoint({longitude:108.92,latitude:34.18});
+  submit(c,'live-poi-form');await settle();assert.ok(c.$('.live-form-error').textContent.includes('人工核实'));
+  assert.equal(c.calls.filter(v=>v.method==='PUT').length,0);
+  c.$('[name="coordinates_verified"]').checked=true;
+  c.data['/api/admin/pois']=options=>response({...JSON.parse(options.body),version:1,routing_enabled:true});
+  const form=c.$('#live-poi-form');
+  const event=new c.win.SubmitEvent('submit',{bubbles:false,cancelable:true});
+  assert.equal(form.dispatchEvent(event),false);
+  await settle();
+  assert.equal(c.app.page,'pois');
+  assert.equal(c.$('[name="expected_version"]').value,'1');
+  assert.equal(c.$('[name="longitude"]').value,'108.92');
+  assert.ok(c.$('[data-live-poi="NEW"]').textContent.includes('已启用'));
+  assert.ok(c.$('#toast').textContent.includes('点位已保存'));
+  assert.equal(c.calls.filter(v=>v.path==='/api/graph').length,2);
 });
 test('user suspension requires reason and submits an actual boolean',async()=>{
   const c=await setup();await nav(c,'users');c.$('[data-live-user]').click();await settle();c.$('#live-account-form textarea').value='资料审核期间停用';submit(c,'live-account-form');await settle();

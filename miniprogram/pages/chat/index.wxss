@@ -1,0 +1,20 @@
+.chat-screen { box-sizing: border-box; height: 100vh; display: flex; flex-direction: column; padding: 18rpx 24rpx 0; }
+.contact-card { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 20rpx; padding: 24rpx 28rpx; margin-bottom: 12rpx; color: #fffefa; background: #174d3b; border-radius: 24rpx; }
+.contact-main { flex: 1; min-width: 0; }
+.contact-label, .contact-user { color: #d5e8da; font-size: 24rpx; }
+.contact-name { font-size: 38rpx; font-weight: 700; line-height: 1.35; }
+.contact-name, .contact-user { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.contact-card button.dial { flex-shrink: 0; width: auto; margin: 0; padding: 0 22rpx; border-radius: 40rpx; background: #deefb9; color: #16452e; line-height: 76rpx; font-size: 26rpx; }
+.chat-list { flex: 1; height: 0; min-height: 0; }
+button.older { width: auto; margin: 0 auto; background: transparent; font-size: 24rpx; }
+.chat-empty { margin-top: 12vh; text-align: center; font-size: 27rpx; color: #5a6c60; }
+.message-row { display: flex; flex-direction: column; align-items: flex-start; margin: 24rpx 4rpx; }
+.message-row.mine { align-items: flex-end; }
+.message-meta { display: flex; align-items: baseline; gap: 12rpx; max-width: 90%; margin-bottom: 6rpx; color: #485f51; font-size: 24rpx; }
+.author { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.time { flex-shrink: 0; font-size: 22rpx; }
+.bubble { box-sizing: border-box; max-width: 84%; padding: 17rpx 22rpx; border: 1px solid #dbe1d6; border-radius: 6rpx 22rpx 22rpx; background: #fffefa; line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
+.mine .bubble { border-color: #ccddc1; border-radius: 22rpx 6rpx 22rpx 22rpx; background: #e2efd9; }
+.composer { flex-shrink: 0; display: flex; align-items: flex-end; gap: 14rpx; margin: 0 -24rpx; padding: 16rpx 24rpx; padding-bottom: calc(16rpx + env(safe-area-inset-bottom)); background: #fffefa; border-top: 1px solid #dbe1d6; }
+.composer textarea.field { flex: 1; width: 0; min-height: 80rpx; max-height: 220rpx; margin: 0; }
+.composer button.send { flex: 0 0 126rpx; width: 126rpx; margin: 0; padding: 0; line-height: 80rpx; }

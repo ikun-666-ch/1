@@ -1,0 +1,26 @@
+<view class="chat-screen">
+  <view class="contact-card">
+    <view class="contact-main">
+      <text class="contact-label">本单骑手</text>
+      <view class="contact-name">{{courierName || (loaded ? '姓名暂未提供' : '正在读取…')}}</view>
+      <view wx:if="{{customerName}}" class="contact-user">下单人 · {{customerName}}</view>
+    </view>
+    <button wx:if="{{canCall}}" class="dial" bindtap="callCourier" disabled="{{calling}}" loading="{{calling}}">呼叫骑手</button>
+  </view>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <scroll-view class="chat-list" scroll-y scroll-into-view="{{scrollTarget}}">
+    <button wx:if="{{hasOlder}}" class="older" bindtap="older">查看更早消息</button>
+    <view wx:if="{{!items.length && !error}}" class="chat-empty">{{loaded ? '还没有聊天消息' : '正在读取聊天记录…'}}</view>
+    <view wx:for="{{items}}" wx:key="id" id="message-{{item.id}}" class="message-row {{item.mine ? 'mine' : ''}}">
+      <view class="message-meta"><text class="author">{{item.sender_name || (item.mine ? customerName || '我' : '骑手')}}</text><text wx:if="{{item.time}}" class="time">{{item.time}}</text></view>
+      <view class="bubble"><text selectable>{{item.message}}</text></view>
+    </view>
+  </scroll-view>
+  <view class="composer">
+    <text wx:if="{{!canSend}}" class="muted">{{loaded ? '当前仅可查看聊天记录' : ''}}</text>
+    <block wx:else>
+      <textarea class="field" auto-height maxlength="500" placeholder="给骑手留言…" value="{{message}}" bindinput="input" />
+      <button class="primary send" loading="{{sending}}" disabled="{{sending || !message}}" bindtap="send">发送</button>
+    </block>
+  </view>
+</view>

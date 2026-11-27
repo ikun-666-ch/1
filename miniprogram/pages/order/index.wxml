@@ -1,0 +1,58 @@
+<view class="main">
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view wx:if="{{!order}}" class="muted">{{error ? '' : '正在读取订单…'}}</view>
+  <block wx:else>
+    <view class="status-panel {{order.status === 'cancelled' ? 'status-closed' : ''}}">
+      <text class="status-caption">订单状态</text>
+      <view class="page-title">{{stateLabel}}</view>
+      <view wx:if="{{stage >= 0}}" class="progress-track">
+        <view wx:for="{{progressLabels}}" wx:key="*this" class="progress-step {{index <= stage ? 'step-done' : ''}} {{index === stage ? 'step-current' : ''}}">
+          <view class="progress-mark"></view><text>{{item}}</text>
+        </view>
+      </view>
+    </view>
+    <view class="card">
+      <view class="route-stop"><text class="route-pin">取</text><text class="route-name">{{order.pickup_name}}</text></view>
+      <view class="route-stop"><text class="route-pin route-end">送</text><text class="route-name">{{order.delivery_name}}</text></view>
+      <view wx:if="{{order.pickup_code}}" class="detail-line"><text class="muted">取件码</text><text selectable>{{order.pickup_code}}</text></view>
+      <view wx:if="{{order.note}}" class="detail-line"><text class="muted">备注</text><text>{{order.note}}</text></view>
+      <view class="detail-line"><text class="muted">订单金额</text><text class="amount">¥{{order.amount}}</text></view>
+      <view wx:if="{{!walletEnabled && order.status === 'pending' && order.payment_status === 'unpaid'}}" class="muted">钱包付款暂未开放</view>
+      <button wx:if="{{walletEnabled && order.status === 'pending' && order.payment_status === 'unpaid'}}" class="primary" disabled="{{busy}}" bindtap="pay">钱包付款</button>
+      <button wx:if="{{order.status === 'pending' || order.status === 'accepted'}}" class="quiet" disabled="{{busy}}" bindtap="cancel">取消订单</button>
+      <button wx:if="{{hasPhoto}}" bindtap="showPhoto">查看送达照片</button>
+      <button wx:if="{{order.status === 'delivered'}}" class="primary" disabled="{{busy}}" bindtap="confirm">确认收货</button>
+    </view>
+    <view wx:if="{{courier}}" class="card">
+      <view class="muted">本单骑手</view>
+      <view class="section">{{courier.display_name}}</view>
+      <button wx:if="{{communication}}" bindtap="openChat">联系骑手</button>
+      <block wx:if="{{markers.length}}">
+        <view class="muted">最近上报 {{locationTime}}</view>
+        <map longitude="{{long}}" latitude="{{lat}}" markers="{{markers}}" scale="17"/>
+      </block>
+      <view wx:elif="{{courier.location_status === 'not_shared_after_delivery'}}" class="muted">本单已结束位置共享</view>
+      <view wx:else class="muted">骑手位置暂未更新</view>
+    </view>
+    <view wx:if="{{order.status === 'completed' && (order.can_review || order.reviewed)}}" class="card">
+      <view class="section">{{order.reviews_published ? '双方评价' : '订单评价'}}</view>
+      <block wx:if="{{order.reviews_published}}">
+        <view wx:for="{{reviews}}" wx:key="reviewer_id" class="list-row">
+          <view>{{item.mine ? '我的评价' : '骑手评价'}} · {{item.score}} / 5</view>
+          <view class="muted">{{item.comment || '无文字评价'}}</view>
+        </view>
+      </block>
+      <view wx:elif="{{order.reviewed}}" class="muted">评价已提交，骑手提交后即可查看双方评价。</view>
+      <block wx:elif="{{order.can_review}}">
+        <view class="muted">双方都提交后，才会显示评分和留言。</view>
+        <view class="score-row">
+          <button wx:for="{{[1,2,3,4,5]}}" wx:key="*this" size="mini" class="{{reviewScore === item ? 'primary' : ''}}" disabled="{{busy}}" data-score="{{item}}" bindtap="chooseReviewScore">{{item}} 分</button>
+        </view>
+        <textarea class="field" auto-height="{{true}}" maxlength="500" value="{{reviewComment}}" placeholder="评价留言（选填）" disabled="{{busy}}" bindinput="inputReview"/>
+        <view wx:if="{{reviewError}}" class="error">{{reviewError}}</view>
+        <button class="primary" loading="{{busy}}" disabled="{{busy}}" bindtap="submitReview">提交评价</button>
+      </block>
+    </view>
+    <button disabled="{{busy}}" bindtap="refresh">刷新进度</button>
+  </block>
+</view>

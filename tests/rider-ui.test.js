@@ -26,6 +26,7 @@ async function setup({verified=true,authenticated=true,snapshot,overrides={},dem
     if(path==='/api/couriers/me/location'){Object.assign(data.snapshot.profile,body,{location_at:Date.now()/1000});data.snapshot.location_stale=false;return response(data.snapshot.profile);}
     if(path==='/api/couriers/me/availability'){data.snapshot.profile.online=body.online;return response(data.snapshot.profile);}
     if(path==='/api/graph')return response({features:[{geometry:{type:'LineString',coordinates:route.coordinates}}]});
+    if(path.endsWith('/check'))return response({distance_m:10,wait_seconds:0});
     if(path.endsWith('/reviews')){data.history.items[0].reviewed=true;return response({},201);}
     if(path.startsWith('/api/orders/'))return response({...baseTask,status:data.snapshot.tasks[0]?.status||'delivered',events:[],reviews:[]});
     return response({detail:'not found'},404);
@@ -38,8 +39,8 @@ const settle=()=>new Promise(r=>setTimeout(r,10));
 async function finish(c){for(let i=0;i<100;i++){await settle();if(!c.app.busy&&!c.app.loading)return;}assert.fail('UI still busy');}
 function submit(c,id){c.$('#'+id).dispatchEvent(new c.win.SubmitEvent('submit',{bubbles:true,cancelable:true}));}
 
-test('phone workspace uses three bottom tabs, own task cards and one next-stop action',async()=>{
-  const c=await setup();assert.equal(c.win.document.querySelectorAll('.r-bottom button').length,3);assert.equal(c.win.document.querySelectorAll('.r-task').length,1);assert.ok(c.text().includes('3-2-100'));assert.equal(c.$('.r-action-dock .primary').textContent,'我已到站，确认取件');assert.equal(c.gps.requested,0);
+test('phone workspace uses two bottom tabs, own task cards and one next-stop action',async()=>{
+  const c=await setup();assert.equal(c.win.document.querySelectorAll('.r-bottom button').length,2);assert.equal(c.win.document.querySelectorAll('.r-task').length,1);assert.ok(c.text().includes('3-2-100'));assert.equal(c.$('.r-action-dock .primary').textContent,'我已到站，确认取件');assert.equal(c.gps.requested,0);
 });
 test('unverified users apply with a 14-digit string and keep leading zeros',async()=>{
   const c=await setup({verified:false});assert.ok(c.$('#r-cert-form'));assert.ok(!c.calls.some(v=>v.path==='/api/couriers/me/dashboard'));
@@ -61,9 +62,32 @@ test('pickup preflights fresh GPS and still requires a deliberate confirmation',
   const c=await setup();c.$('[data-r-action="prepare-stop"]').click();await finish(c);assert.ok(c.$('.r-dialog'));assert.equal(c.gps.requested,1);assert.ok(c.calls.some(v=>v.path==='/api/couriers/me/location'));assert.ok(!c.calls.some(v=>v.path.endsWith('/pickup')));
   c.$('[data-r-action="confirm-stop"]').click();await finish(c);assert.equal(c.calls.filter(v=>v.path.endsWith('/pickup')).length,1);
 });
+test('a far pickup requires the three-second countdown and explicit confirmation',async()=>{
+  const c=await setup({overrides:{'/api/orders/TASK-1/pickup/check':()=>response({distance_m:120,wait_seconds:3})}});
+  c.$('[data-r-action="prepare-stop"]').click();await finish(c);
+  const confirm=c.$('[data-r-action="confirm-stop"]');
+  assert.ok(c.$('.r-dialog-body').textContent.includes('120 米'));
+  assert.ok(confirm.disabled);assert.match(confirm.textContent,/3 秒/);
+  confirm.click();assert.equal(c.calls.filter(v=>v.path.endsWith('/pickup')).length,0);
+  await new Promise(resolve=>setTimeout(resolve,3100));
+  assert.equal(confirm.disabled,false);
+  confirm.click();await finish(c);
+  assert.deepEqual(c.calls.find(v=>v.path.endsWith('/pickup')).body,{confirm_outside_radius:true});
+});
+test('only a distant delivery asks whether to continue and shows the measured distance',async()=>{
+  const c=await setup();
+  const stop={type:'deliver',name:'南区2号公寓',id:'TASK-1'};
+  c.app.confirmStop(stop,{distance_m:663,wait_seconds:3});
+  assert.match(c.$('.r-gps-warning').textContent,/当前位置距离送达点约 663 米，是否继续送达？/);
+  assert.equal(c.$('[data-r-action="confirm-stop"]').textContent,'继续送达（3 秒）');
+  assert.ok(c.$('[data-r-action="confirm-stop"]').disabled);
+  c.app.confirmStop(stop,{distance_m:80,wait_seconds:0});
+  assert.equal(c.$('.r-gps-warning'),null);
+  assert.equal(c.$('[data-r-action="confirm-stop"]').textContent,'确认送达');
+});
 test('a changed next stop after GPS prevents confirming an old task',async()=>{
   const c=await setup({overrides:{'/api/couriers/me/location':async(_,body,data)=>{Object.assign(data.snapshot.profile,body);data.snapshot.tasks.push({...baseTask,id:'TASK-2'});data.snapshot.route.stops.unshift({...route.stops[0],order_id:'TASK-2'});return response(data.snapshot.profile);}}});
-  c.$('[data-r-action="prepare-stop"]').click();await finish(c);assert.equal(c.$('[data-r-action="confirm-stop"]'),null);assert.ok(c.$('#rider-toast').textContent.includes('路线已更新'));assert.equal(c.calls.filter(v=>v.path.endsWith('/pickup')).length,0);
+  c.$('[data-r-action="prepare-stop"]').click();await finish(c);assert.equal(c.$('[data-r-action="confirm-stop"]'),null);assert.ok(c.$('#rider-toast').textContent.includes('任务已更新'));assert.equal(c.calls.filter(v=>v.path.endsWith('/pickup')).length,0);
 });
 test('a carried parcel blocks offline before any API call',async()=>{
   const c=await setup();c.data.snapshot.carried_count=1;c.data.snapshot.tasks[0].status='picked';await c.app.load();c.$('[data-r-action="offline"]').click();assert.ok(c.$('#rider-toast').textContent.includes('仍持有包裹'));assert.equal(c.calls.filter(v=>v.path==='/api/couriers/me/availability').length,0);
@@ -78,8 +102,8 @@ test('expired sessions remove tasks and stop GPS without touching administrator 
 test('hidden pages stop watch and polling instead of claiming background tracking',async()=>{
   const c=await setup();c.app.geo.start();c.app.trackingWanted=true;Object.defineProperty(c.win.document,'visibilityState',{value:'hidden',configurable:true});c.win.document.dispatchEvent(new c.win.Event('visibilitychange'));assert.equal(c.app.geo.watch,null);assert.deepEqual(c.gps.stopped,[0]);
 });
-test('route map only renders task snapshot geometry and names are escaped',async()=>{
-  const c=await setup();c.data.snapshot.tasks[0].pickup_name='<img src=x onerror=bad()>';await c.app.load();assert.equal(c.$('.r-task img'),null);assert.ok(c.text().includes('<img src=x onerror=bad()>'));c.$('[data-r-page="route"]').click();await finish(c);assert.ok(c.$('[data-r-map] svg'));assert.equal(c.$('.r-dialog'),null);
+test('the rider has task actions and no navigation map, and task names are escaped',async()=>{
+  const c=await setup();c.data.snapshot.tasks[0].pickup_name='<img src=x onerror=bad()>';await c.app.load();assert.equal(c.$('.r-task img'),null);assert.ok(c.text().includes('<img src=x onerror=bad()>'));assert.equal(c.$('[data-r-page="route"]'),null);assert.equal(c.$('[data-r-map]'),null);assert.ok(c.$('[data-r-action="prepare-stop"]'));
 });
 test('failed reads retain a marked snapshot and disable the next-stop action',async()=>{
   const c=await setup();c.api.fetcher=async()=>response({detail:'后台暂不可用'},503);await c.app.load();assert.ok(c.text().includes('显示上次记录'));assert.equal(c.$('.r-action-dock button').disabled,true);assert.ok(c.$('.r-task'));

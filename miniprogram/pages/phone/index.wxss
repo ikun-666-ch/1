@@ -1,0 +1,137 @@
+.phone-card {
+  padding: 30rpx;
+}
+
+.phone-note {
+  margin-bottom: 28rpx;
+  line-height: 1.5;
+}
+
+.phone-field {
+  display: block;
+  margin-bottom: 24rpx;
+}
+
+.phone-label {
+  display: block;
+  margin-bottom: 10rpx;
+  font-size: 26rpx;
+  font-weight: 600;
+}
+
+.phone-input,
+.phone-code-row {
+  box-sizing: border-box;
+  width: 100%;
+  height: 90rpx;
+  margin: 0;
+  border: 1rpx solid #cbd8ce;
+  border-radius: 14rpx;
+}
+
+.phone-input {
+  padding: 0 20rpx;
+}
+
+.phone-code-row {
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.phone-code-input {
+  box-sizing: border-box;
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: 100%;
+  padding: 0 20rpx;
+}
+
+button.phone-code-button {
+  position: relative;
+  flex: 0 0 202rpx;
+  width: 202rpx;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #166249;
+  font-size: 26rpx;
+  font-weight: 600;
+  line-height: 88rpx;
+  white-space: nowrap;
+  text-align: center;
+}
+
+button.phone-code-button::before {
+  position: absolute;
+  top: 22rpx;
+  bottom: 22rpx;
+  left: 0;
+  width: 1rpx;
+  background: #dce6dc;
+  content: "";
+}
+
+button.phone-code-button::after {
+  border: 0;
+}
+
+button.phone-code-button[disabled] {
+  background: transparent;
+  color: #596f62;
+}
+
+button.phone-code-pressed {
+  background: #edf4ee;
+}
+
+.phone-challenge {
+  margin-bottom: 24rpx;
+  padding: 20rpx;
+  border-radius: 14rpx;
+  background: #f4f7f2;
+}
+
+.puzzle {
+  position: relative;
+  width: 100%;
+  height: 0;
+  margin-top: 16rpx;
+  padding-bottom: 35.714%;
+  overflow: hidden;
+}
+
+.puzzle-bg,
+.puzzle-piece {
+  position: absolute;
+}
+
+.puzzle-bg {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.puzzle-piece {
+  top: 32%;
+  width: 12.857%;
+  height: 36%;
+}
+
+.phone-feedback {
+  margin: 0 0 24rpx;
+}
+
+button.phone-puzzle-button,
+button.phone-submit {
+  width: 100%;
+  min-height: 86rpx;
+  margin: 0;
+  line-height: 86rpx;
+}
+
+.phone-code-row { background: #f8f9f4; }

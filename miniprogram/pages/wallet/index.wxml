@@ -1,0 +1,53 @@
+<view class="main">
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view wx:if="{{notice}}" class="notice">{{notice}}</view>
+  <view wx:if="{{!wallet}}" class="card">
+    <view class="muted">{{busy ? '正在读取钱包' : '钱包暂不可用'}}</view>
+    <button wx:if="{{!busy}}" bindtap="refresh">重新读取</button>
+  </view>
+  <block wx:else>
+    <view class="card wallet-summary">
+      <view class="muted">钱包余额</view>
+      <view class="wallet-amount">¥{{wallet.available}}</view>
+      <view wx:if="{{wallet.canWithdraw}}" class="muted">可提现 ¥{{wallet.earnings}}</view>
+      <view class="wallet-actions">
+        <button class="{{action === 'recharge' ? 'primary' : ''}}" disabled="{{busy}}" data-action="recharge" bindtap="setAction">充值</button>
+        <button class="{{action === 'withdrawal' ? 'primary' : ''}}" disabled="{{busy}}" data-action="withdrawal" bindtap="setAction">提现</button>
+      </view>
+    </view>
+    <view wx:if="{{action === 'recharge'}}" class="card">
+      <view class="section">扫码充值</view>
+      <block wx:if="{{rechargePath}}">
+        <image class="qr" src="{{rechargePath}}" mode="aspectFit" show-menu-by-longpress="{{true}}" bindtap="previewRechargeQr"/>
+        <view class="muted">转账后填写实付金额和交易单号，管理员核对到账后入账。</view>
+        <label class="field-label" for="recharge-amount">实付金额（元）</label>
+        <input id="recharge-amount" class="field" type="digit" value="{{amount}}" disabled="{{busy}}" maxlength="8" placeholder="实付金额（元）" data-field="amount" bindinput="input"/>
+        <label class="field-label" for="payment-reference">交易单号</label>
+        <input id="payment-reference" class="field" value="{{reference}}" disabled="{{busy}}" maxlength="120" placeholder="交易单号" data-field="reference" bindinput="input"/>
+        <button class="primary" loading="{{busy}}" disabled="{{busy || !amount || !reference}}" bindtap="submit">提交充值申请</button>
+      </block>
+      <view wx:elif="{{!wallet.rechargeConfigured}}" class="muted">管理员尚未设置充值收款码。</view>
+      <view wx:else class="muted">收款码暂不可用，请下拉刷新。</view>
+    </view>
+    <view wx:else class="card">
+      <view class="section">骑手提现</view>
+      <block wx:if="{{wallet.canWithdraw}}">
+        <view class="muted">可提现 ¥{{wallet.earnings}}。提交后会冻结申请金额，等管理员打款。</view>
+        <label class="field-label" for="withdraw-amount">提现金额（元）</label>
+        <input id="withdraw-amount" class="field" type="digit" value="{{amount}}" disabled="{{busy}}" maxlength="8" placeholder="提现金额（元）" data-field="amount" bindinput="input"/>
+        <image wx:if="{{payoutPath}}" class="qr" src="{{payoutPath}}" mode="aspectFit"/>
+        <button disabled="{{busy}}" bindtap="choosePayoutQr">{{payoutPath ? '更换收款码' : '选择我的收款码'}}</button>
+        <button class="primary" disabled="{{busy || !amount || !payoutPath}}" bindtap="submit">提交提现申请</button>
+      </block>
+      <view wx:else class="muted">仅符合提现条件的骑手可提取配送收入。钱包赠送余额和充值余额可用于支付配送费。</view>
+    </view>
+    <view class="card">
+      <view class="section">充值与提现记录</view>
+      <view wx:if="{{!wallet.requests.length}}" class="muted">暂无申请</view>
+      <view wx:for="{{wallet.requests}}" wx:key="id" class="list-row">
+        <view class="row"><text>{{item.label}} ¥{{item.amount}}</text><text class="pill">{{item.status}}</text></view>
+        <view wx:if="{{item.note}}" class="muted">{{item.note}}</view>
+      </view>
+    </view>
+  </block>
+</view>

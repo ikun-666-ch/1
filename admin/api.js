@@ -47,8 +47,20 @@ export class ApiClient {
     if (this.requiredRole && !user.roles?.includes(this.requiredRole)) throw new ApiError(403, '当前账号没有管理员权限');
     return user;
   }
-  async login(code) {
-    const session = await this.request('/api/auth/mock-login', {method:'POST', body:{code}, auth:false});
+  login(code) {
+    return this.startSession('/api/auth/mock-login', {code});
+  }
+  loginWithPassword(username, password) {
+    return this.startSession('/api/auth/login', {username,password});
+  }
+  register(username, password) {
+    return this.startSession('/api/auth/register', {username,password});
+  }
+  loginWithPhone(phone, code) {
+    return this.startSession('/api/auth/phone/login',{phone,code});
+  }
+  async startSession(path, body) {
+    const session = await this.request(path, {method:'POST', body, auth:false});
     if (typeof session.access_token !== 'string') throw new ApiError(502, '后台没有返回有效会话');
     this.setToken(session.access_token, false);
     try { const user = await this.me(); this.setToken(session.access_token); return user; }

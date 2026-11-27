@@ -11,7 +11,7 @@ async function call(path,token,{method='GET',body,status=200}={}){
   assert.equal(response.status,status,method+' '+path+' status');return response.json();
 }
 async function until(check,message){for(let i=0;i<250;i++){if(check())return;await new Promise(resolve=>setTimeout(resolve,25));}throw Error('Mobile customer timeout: '+message);}
-const customerWin=new Window({url:base+'/customer.html'}),riderWin=new Window({url:base+'/rider.html'});
+const customerWin=new Window({url:base+'/'}),riderWin=new Window({url:base+'/rider'});
 customerWin.document.body.innerHTML='<div id="customer-app"></div><div id="customer-overlay"></div><div id="customer-toast"></div>';
 riderWin.document.body.innerHTML='<div id="rider-app"></div><div id="rider-overlay"></div><div id="rider-toast"></div>';
 let gps={longitude:120.004,latitude:30.002},lost=true,customerGps=0;
@@ -45,8 +45,8 @@ try{
   submit(customerWin,'c-create-form');await customerDone('recover created order');assert.equal(creations.length,1);assert.equal(customer.order.payment_status,'unpaid');assert.ok(Number(customer.order.amount)>preview);assert.ok($('#customer-app').textContent.includes('报价已更新'));assert.ok($('#customer-toast').textContent.includes('核对'));
   const orderId=customer.order.id;await tapCustomer('pay');assert.equal((await call('/api/customer/orders/'+orderId,token)).payment_status,'unpaid');await tapCustomer('confirm-pay');assert.equal(customer.order.payment_status,'paid');assert.equal(customer.order.courier_id,rider.user.id);
   await rider.load();assert.equal(rider.snapshot.tasks.find(t=>t.id===orderId).status,'accepted');await tapRider('prepare-stop');await tapRider('confirm-stop');await customer.load();assert.equal(customer.order.status,'picked');assert.equal($('[data-c-action="cancel"]'),null);
-  await tapRider('prepare-stop');await tapRider('confirm-stop');await customer.load();assert.equal(customer.order.status,'delivering');await tapCustomer('toggle-map');assert.ok($('[data-c-map] svg'));assert.equal(customer.tracking.path_kind,'own_order_shortest_reference');
-  gps={longitude:120.001,latitude:30.004};await tapRider('prepare-stop');await tapRider('confirm-stop');await customer.load();assert.equal(customer.order.status,'delivered');assert.equal(customer.tracking.courier.location,null);
+  await tapRider('prepare-stop');await tapRider('confirm-stop');await customer.load();assert.equal(customer.order.status,'delivering');assert.equal($('[data-c-map] circle title').textContent,customer.tracking.courier.display_name);
+  gps={longitude:120.001,latitude:30.004};await tapRider('prepare-stop');await tapRider('confirm-stop');await customer.load();assert.equal(customer.order.status,'delivered');assert.equal(customer.tracking.courier.location,null);assert.equal($('[data-c-map]'),null);
   await tapCustomer('confirm');assert.equal((await call('/api/customer/orders/'+orderId,token)).status,'delivered');await tapCustomer('confirm-receipt');assert.equal(customer.order.status,'completed');
   await tapCustomer('review');$('#c-review-form [value="4"]').checked=true;$('#c-review-form textarea').value='示例手机全流程评价';submit(customerWin,'c-review-form');await customerDone('customer review');assert.equal($('[data-c-action="review"]'),null);
   r('[data-r-page="tasks"]').click();await riderDone('rider tasks');r('[data-r-filter="completed"]').click();await riderDone('rider history');r('[data-r-review="'+orderId+'"]').click();r('#r-review-form textarea').value='示例双向评价';submit(riderWin,'r-review-form');await riderDone('rider review');assert.equal((await call('/api/customer/orders/'+orderId,token)).reviews.length,2);

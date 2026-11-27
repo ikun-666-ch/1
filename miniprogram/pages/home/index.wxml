@@ -1,0 +1,151 @@
+<view class="main {{me && !needsStudent && !needsPhone ? 'with-tabs' : ''}}">
+  <view class="brand {{me && !needsStudent && !needsPhone ? 'brand-compact' : ''}}">
+    <view class="title">🐗 野猪代取</view>
+    <text class="campus">西安欧亚学院</text>
+  </view>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view wx:if="{{!me && authPending}}" class="card auth-card">
+    <view class="section">读取账号资料</view>
+    <view wx:if="{{busy}}" class="muted">正在加载个人资料…</view>
+    <block wx:else>
+      <button class="primary auth-submit" bindtap="refresh">重新读取</button>
+      <button class="auth-switch" bindtap="signOut">退出登录</button>
+    </block>
+  </view>
+  <form wx:elif="{{!me}}" class="card auth-card" bindsubmit="signIn">
+    <view class="section">{{register ? '注册账号' : '账号登录'}}</view>
+    <view wx:if="{{register}}" class="signup-credit"><text class="credit-value">¥10</text><view><view class="credit-title">新用户配送余额</view><text class="muted">注册成功后自动到账</text></view></view>
+
+    <view class="auth-field">
+      <label for="auth-username" class="auth-label">账号</label>
+      <input id="auth-username" class="field auth-input {{authErrors.username ? 'auth-invalid' : ''}}" placeholder="{{register ? '3–50 位小写字母、数字或符号' : '输入账号'}}" value="{{username}}" maxlength="50" disabled="{{busy}}" data-field="username" bindinput="input" />
+      <view wx:if="{{authErrors.username}}" class="auth-error">{{authErrors.username}}</view>
+    </view>
+
+    <view class="auth-field">
+      <label for="auth-password" class="auth-label">密码</label>
+      <input id="auth-password" class="field auth-input {{authErrors.password ? 'auth-invalid' : ''}}" placeholder="{{register ? '设置 6–128 位密码' : '输入密码'}}" value="{{password}}" maxlength="128" password="{{true}}" disabled="{{busy}}" data-field="password" bindinput="input" />
+      <view wx:if="{{authErrors.password}}" class="auth-error">{{authErrors.password}}</view>
+    </view>
+
+    <view wx:if="{{register}}" class="auth-field">
+      <label for="auth-confirmation" class="auth-label">确认密码</label>
+      <input id="auth-confirmation" class="field auth-input {{authErrors.confirmation ? 'auth-invalid' : ''}}" placeholder="再次输入密码" value="{{confirmation}}" maxlength="128" password="{{true}}" disabled="{{busy}}" data-field="confirmation" bindinput="input" confirm-type="done" bindconfirm="signIn" />
+      <view wx:if="{{authErrors.confirmation}}" class="auth-error">{{authErrors.confirmation}}</view>
+    </view>
+
+    <button class="primary auth-submit" loading="{{busy}}" disabled="{{busy}}" form-type="submit">{{register ? '注册并登录' : '登录'}}</button>
+    <button wx:if="{{register || health.wallet_enabled}}" class="auth-switch" disabled="{{busy}}" bindtap="toggleRegister">{{register ? '已有账号？去登录' : '没有账号？去注册'}}</button>
+  </form>
+  <view wx:elif="{{needsStudent}}" class="card">
+    <view class="section">填写学号</view>
+    <view class="muted">输入 14 位数字学号，保存后继续。</view>
+    <input class="field" placeholder="14 位学号" maxlength="14" type="number" value="{{studentNumber}}" data-field="studentNumber" bindinput="input"/>
+    <button class="primary" loading="{{busy}}" disabled="{{busy}}" bindtap="saveStudent">{{needsPhone ? '保存并继续' : '保存学号'}}</button>
+    <button class="quiet" disabled="{{busy}}" bindtap="signOut">退出登录</button>
+  </view>
+  <view wx:elif="{{needsPhone}}" class="card">
+    <view class="section">验证手机号</view>
+    <view class="muted">配送期间，本单骑手可拨打你验证的手机号。</view>
+    <button class="primary" disabled="{{busy}}" bindtap="openPhone">去验证</button>
+    <button class="quiet" disabled="{{busy}}" bindtap="signOut">退出登录</button>
+  </view>
+  <block wx:else>
+    <view class="bottom-tabs">
+      <button wx:for="{{tabs}}" wx:key="key" class="nav-action {{tab === item.key ? 'nav-active' : ''}}" disabled="{{busy}}" data-tab="{{item.key}}" bindtap="setTab">
+        <view class="nav-icon nav-{{item.key}}" aria-hidden="true"></view><text>{{item.label}}</text>
+      </button>
+    </view>
+    <view class="page-head row"><view class="page-title">{{tab === 'orders' ? '我的订单' : tab === 'new' ? '发起代取' : '个人中心'}}</view>
+      <button wx:if="{{tab === 'orders' && orders.length}}" class="new-order-link" disabled="{{busy}}" data-tab="new" bindtap="setTab">＋ 下单</button>
+    </view>
+    <block wx:if="{{tab === 'orders'}}">
+      <view class="filter-bar">
+        <button wx:for="{{orderFilters}}" wx:key="key" class="filter {{orderFilter === item.key ? 'filter-selected' : ''}}" disabled="{{busy}}" data-filter="{{item.key}}" bindtap="selectFilter">{{item.label}}</button>
+      </view>
+      <view wx:if="{{!orders.length}}" class="card empty-orders">
+        <view wx:if="{{!busy && !error}}" class="empty-parcel" aria-hidden="true"><view class="parcel-tape"></view></view>
+        <view class="section">{{busy ? '正在读取订单…' : error ? '订单暂未加载' : orderFilter === 'all' ? '还没有代取订单' : orderFilter === 'unpaid' ? '没有待付款的订单' : orderFilter === 'active' ? '没有进行中的订单' : '没有待收货的订单'}}</view>
+        <button wx:if="{{!busy && !error && orderFilter === 'all'}}" class="primary" data-tab="new" bindtap="setTab">去下单</button>
+        <button wx:if="{{error && !busy}}" bindtap="refresh">重新读取</button>
+      </view>
+      <view wx:for="{{orders}}" wx:key="id" class="card order-item" hover-class="card-pressed" aria-role="button" data-id="{{item.id}}" bindtap="showOrder">
+        <view class="row order-top"><text class="pill {{item.status === 'pending' || item.status === 'delivered' ? 'pill-warm' : item.status === 'cancelled' ? 'pill-neutral' : ''}}">{{item.label}}</text><text class="amount">¥{{item.amount}}</text></view>
+        <view class="route-stop"><text class="route-pin">取</text><text class="route-name">{{item.pickup_name}}</text></view>
+        <view class="route-stop"><text class="route-pin route-end">送</text><text class="route-name">{{item.delivery_name}}</text></view>
+        <view class="order-foot"><text class="order-date">{{item.placedAt}}</text><text class="order-action">{{item.action}}<text class="chevron"></text></text></view>
+      </view>
+    </block>
+    <block wx:elif="{{tab === 'new'}}">
+      <view class="card">
+        <view class="section">取送地点</view>
+        <view wx:if="{{pointsLoaded && (!pickups.length || !deliveries.length)}}" class="muted">
+          {{!pickups.length && !deliveries.length ? '取件点和送达点暂未开放。' : !deliveries.length ? '管理员启用送达点后即可下单。' : '管理员启用取件点后即可下单。'}}
+        </view>
+        <picker wx:if="{{pickups.length}}" range="{{pickupNames}}" value="{{pickupIndex + 1}}" disabled="{{busy}}" data-field="pickupIndex" bindchange="selectPoint">
+          <view class="point-choice route-stop"><text class="route-pin">取</text><text class="route-name">{{pickupIndex < 0 ? '选择取件点' : pickups[pickupIndex].name}}</text><text class="chevron"></text></view>
+        </picker>
+        <view wx:else class="point-choice muted">{{pointsLoaded ? '暂无可用取件点' : busy ? '正在读取取件点' : '取件点未加载'}}</view>
+        <picker wx:if="{{deliveries.length}}" range="{{deliveryNames}}" value="{{deliveryIndex + 1}}" disabled="{{busy}}" data-field="deliveryIndex" bindchange="selectPoint">
+          <view class="point-choice route-stop"><text class="route-pin route-end">送</text><text class="route-name">{{deliveryIndex < 0 ? '选择送达点' : deliveries[deliveryIndex].name}}</text><text class="chevron"></text></view>
+        </picker>
+        <view wx:else class="point-choice muted">{{pointsLoaded ? '暂无可用送达点' : busy ? '正在读取送达点' : '送达点未加载'}}</view>
+      </view>
+      <view class="card">
+        <view class="section">包裹信息</view>
+        <label for="pickup-code" class="field-label">取件码</label>
+        <input id="pickup-code" class="field" placeholder="输入驿站取件码" maxlength="80" value="{{pickupCode}}" data-field="pickupCode" bindinput="input"/>
+        <view wx:if="{{deliveryHint}}" class="muted">{{deliveryHint}}</view>
+        <label for="order-note" class="field-label">配送备注（选填）</label>
+        <textarea id="order-note" disabled="{{busy}}" class="field" auto-height="{{true}}" placeholder="例如楼栋入口或交接位置" maxlength="500" value="{{note}}" data-field="note" bindinput="input"/>
+      </view>
+      <view class="card fare-card">
+        <view class="fare-row">
+          <view class="fare-info"><text class="muted">预计配送费</text><view wx:if="{{quote}}" class="fare-amount"><text class="currency">¥</text>{{quote.amount}}</view>
+            <view wx:else class="fare-hint">{{quoteBusy ? '正在计算…' : quoteError ? '暂未取得报价' : '选择取送点后报价'}}</view>
+          </view>
+          <button wx:if="{{quoteError}}" class="fare-action" disabled="{{busy}}" bindtap="refreshQuote">重新报价</button>
+          <button wx:else class="primary fare-action" loading="{{busy}}" disabled="{{busy || !quote || pickupIndex < 0 || deliveryIndex < 0}}" bindtap="create">创建订单</button>
+        </view>
+        <view wx:if="{{quoteError}}" class="fare-error">{{quoteError}}</view>
+      </view>
+    </block>
+    <block wx:else>
+      <view wx:if="{{health.wallet_enabled}}" class="card wallet-summary">
+        <view class="muted">钱包余额</view>
+        <view class="wallet-amount">{{wallet ? '¥' + wallet.available : '—'}}</view>
+        <view wx:if="{{wallet && wallet.canWithdraw}}" class="muted">可提现 ¥{{wallet.earnings}}</view>
+        <view class="wallet-actions">
+          <button class="primary" data-action="recharge" disabled="{{busy}}" bindtap="openWallet">充值</button>
+          <button data-action="withdrawal" disabled="{{busy}}" bindtap="openWallet">提现</button>
+        </view>
+      </view>
+      <view class="card settings">
+        <view class="section">个人资料</view>
+        <view class="settings-row" aria-role="button" aria-disabled="{{busy}}" hover-class="settings-pressed" data-editor="name" bindtap="toggleEditor">
+          <text>昵称</text><text class="settings-value">{{me.display_name}}</text><text class="chevron {{profileEditor === 'name' ? 'expanded' : ''}}"></text>
+        </view>
+        <view wx:if="{{profileEditor === 'name'}}" class="edit-panel">
+          <label class="field-label" for="nickname">新昵称</label>
+          <input id="nickname" class="field" value="{{displayName}}" maxlength="50" data-field="displayName" bindinput="input" placeholder="输入昵称"/>
+          <button class="primary" disabled="{{busy}}" bindtap="saveName">保存昵称</button>
+        </view>
+        <view wx:if="{{me.student_id_masked}}" class="settings-row"><text>学号</text><text class="settings-value">{{me.student_id_masked}}</text><text class="chevron chevron-spacer" aria-hidden="true"></text></view>
+        <view wx:if="{{health.order_communication_required}}" class="settings-row" aria-role="button" aria-disabled="{{busy}}" hover-class="settings-pressed" bindtap="openPhone">
+          <text>手机号</text><text class="settings-value">{{me.phone_verified ? '已验证 · 更换' : '去验证'}}</text><text class="chevron"></text>
+        </view>
+        <view class="settings-row" aria-role="button" aria-disabled="{{busy}}" hover-class="settings-pressed" data-editor="password" bindtap="toggleEditor">
+          <text>登录密码</text><text class="settings-value">修改</text><text class="chevron {{profileEditor === 'password' ? 'expanded' : ''}}"></text>
+        </view>
+        <view wx:if="{{profileEditor === 'password'}}" class="edit-panel">
+          <label class="field-label" for="old-pass">原密码</label>
+          <input id="old-pass" class="field" password="{{true}}" placeholder="输入原密码" value="{{currentPassword}}" data-field="currentPassword" bindinput="input"/>
+          <label class="field-label" for="new-pass">新密码</label>
+          <input id="new-pass" class="field" password="{{true}}" placeholder="设置 6–128 位新密码" maxlength="128" value="{{newPassword}}" data-field="newPassword" bindinput="input"/>
+          <button class="primary" disabled="{{busy}}" bindtap="savePassword">保存新密码</button>
+        </view>
+      </view>
+      <button class="quiet" disabled="{{busy}}" bindtap="signOut">退出登录</button>
+    </block>
+  </block>
+</view>

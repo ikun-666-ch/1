@@ -12,6 +12,7 @@ public final class BusinessInputs {
     public record Availability(@NotNull Boolean online) {}
     public record Location(@NotNull @DecimalMin("-180") @DecimalMax("180") Double longitude,
         @NotNull @DecimalMin("-90") @DecimalMax("90") Double latitude,@NotNull @Min(0) Long sequence) {}
+    public record StopConfirmation(Boolean confirmOutsideRadius,@Size(max=667_000) String deliveryPhoto) {}
     public record Cancel(@Size(max=500) String reason) {}
     public record Review(@NotNull @Min(1) @Max(5) Integer score,@Size(max=500) String comment) {}
     public record Settings(@NotNull @Min(1) Integer expectedVersion,@NotNull @Min(1) @Max(20) Integer capacity,
