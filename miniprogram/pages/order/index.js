@@ -6,7 +6,7 @@ const progressLabels = ['下单', '接单', '配送', '送达', '完成'];
 const progressStage = { pending: 0, accepted: 1, picked: 2, delivering: 2, delivered: 3, completed: 4 };
 
 Page({
-  data: { order: null, courier: null, markers: [], error: '', busy: false, walletEnabled: false, reviewScore: 5, reviewComment: '', reviewError: '' },
+  data: { order: null, courier: null, markers: [], error: '', busy: false, walletEnabled: false },
   onLoad(options) { this.orderId = options.id; },
   onShow() { this.visible = true; this.refresh(); },
   onHide() { this.stop(); },
@@ -43,8 +43,7 @@ Page({
         markers.push({ id: 1, longitude: x, latitude: y, iconPath: '/assets/rider-marker.png', width: 24, height: 24 });
       }
     }
-    const reviews = (order.reviews || []).map(review => ({ ...review, mine: review.reviewer_id === order.owner_id }));
-    this.setData({ order, reviews, courier, markers, progressLabels, stage: progressStage[order.status] ?? -1, long: markers[0]?.longitude || 0, lat: markers[0]?.latitude || 0,
+    this.setData({ order, courier, markers, progressLabels, stage: progressStage[order.status] ?? -1, long: markers[0]?.longitude || 0, lat: markers[0]?.latitude || 0,
       stateLabel: order.status === 'pending' && order.payment_status === 'unpaid' ? '待付款' : api.statuses[order.status],
       walletEnabled: health.wallet_enabled, communication: health.order_communication_required,
       hasPhoto: health.order_communication_required && ['delivered', 'completed'].includes(order.status), error: '',
@@ -70,26 +69,6 @@ Page({
       if (this.visible) this.poll = setTimeout(() => this.refresh(), 10000);
     }
     this.refresh();
-  },
-  chooseReviewScore(event) {
-    this.setData({ reviewScore: Number(event.currentTarget.dataset.score) });
-  },
-  inputReview(event) { this.setData({ reviewComment: event.detail.value }); },
-  async submitReview() {
-    if (this.data.busy || !this.data.order?.can_review) return;
-    this.setData({ busy: true, reviewError: '' });
-    clearTimeout(this.poll);
-    ++this.generation;
-    try {
-      await api.request(this.path() + '/reviews', { method: 'POST',
-        data: { score: this.data.reviewScore, comment: this.data.reviewComment.trim() } });
-      if (this.visible) wx.showToast({ title: '评价已提交' });
-    } catch (error) {
-      if (this.visible) this.setData({ reviewError: error.message });
-    } finally {
-      if (!this.unloaded) this.setData({ busy: false });
-      if (this.visible) await this.refresh();
-    }
   },
   openChat() { wx.navigateTo({ url: '/pages/chat/index?id=' + encodeURIComponent(this.orderId) }); },
   async showPhoto() {

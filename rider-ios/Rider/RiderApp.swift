@@ -395,7 +395,7 @@ struct RiderView: View {
         }
         }
         Section {
-            Button { showHistory = true } label: { Label("送达记录与评价", systemImage: "clock.arrow.circlepath") }
+            Button { showHistory = true } label: { Label("送达记录", systemImage: "clock.arrow.circlepath") }
         }
     }
 
@@ -775,21 +775,17 @@ private struct RiderHistorySheet: View {
                 if !failure.isEmpty { Text(failure).foregroundStyle(.red) }
                 if orders.isEmpty && !loading && failure.isEmpty { Text("暂无该状态的订单") }
                 ForEach(orders) { order in
-                    NavigationLink {
-                        RiderReviewView(order: order, store: store)
-                    } label: {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(order.deliveryName).font(.headline)
-                            Text(order.pickupName).font(.subheadline).foregroundStyle(.secondary)
-                            HStack {
-                                Text(order.status == "delivered" ? "待用户收货" : order.reviewed == true ? "已评价" : "可评价")
-                                Spacer()
-                                if let deliveredAt = order.deliveredAt {
-                                    Text(Date(timeIntervalSince1970: deliveredAt), format: .dateTime.month().day().hour().minute())
-                                }
-                            }.font(.caption).foregroundStyle(.secondary)
-                        }.padding(.vertical, 3)
-                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(order.deliveryName).font(.headline)
+                        Text(order.pickupName).font(.subheadline).foregroundStyle(.secondary)
+                        HStack {
+                            Text(order.status == "delivered" ? "待用户收货" : "已完成")
+                            Spacer()
+                            if let deliveredAt = order.deliveredAt {
+                                Text(Date(timeIntervalSince1970: deliveredAt), format: .dateTime.month().day().hour().minute())
+                            }
+                        }.font(.caption).foregroundStyle(.secondary)
+                    }.padding(.vertical, 3)
                 }
                 if loading { ProgressView() }
                 if hasMore { Button("加载更多") { Task { await load() } }.disabled(loading) }
@@ -817,67 +813,6 @@ private struct RiderHistorySheet: View {
             failure = ""
         } catch is CancellationError { return }
         catch { failure = error.localizedDescription }
-    }
-}
-
-private struct RiderReviewView: View {
-    let order: RiderOrder
-    @ObservedObject var store: RiderStore
-    @State private var review: RiderReviewState?
-    @State private var score = 5
-    @State private var comment = ""
-    @State private var sending = false
-    @State private var failure = ""
-
-    var body: some View {
-        Form {
-            if !failure.isEmpty { Text(failure).foregroundStyle(.red) }
-            if let review {
-                if !review.reviews.isEmpty {
-                    Section("双方评价") {
-                        ForEach(review.reviews) { item in
-                            VStack(alignment: .leading) {
-                                Text((item.reviewerId == review.courierId ? "我的评价" : "用户评价") + " · " + String(item.score) + " / 5")
-                                Text(item.comment.isEmpty ? "无文字评价" : item.comment).foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                } else if review.reviewed == true {
-                    Text("评价已提交，等用户提交后即可查看双方评价。")
-                } else if review.canReview == true {
-                    Section {
-                        Text("双方都提交后，才会显示评分和留言。")
-                        Picker("评分", selection: $score) {
-                            ForEach(1...5, id: \.self) { value in Text("\(value) 分").tag(value) }
-                        }.pickerStyle(.segmented)
-                        TextField("评价留言（选填）", text: $comment, axis: .vertical).lineLimit(2...5)
-                        Button("提交评价") { Task { await submit() } }.disabled(sending || comment.utf16.count > 500)
-                    }
-                }
-            } else if failure.isEmpty { ProgressView() }
-        }
-        .navigationTitle("订单评价")
-        .task { await load() }
-        .refreshable { await load() }
-    }
-
-    private func load() async {
-        do { review = try await store.reviewState(for: order.id); failure = "" }
-        catch { failure = error.localizedDescription }
-    }
-
-    private func submit() async {
-        guard !sending else { return }
-        sending = true
-        defer { sending = false }
-        do {
-            try await store.submitReview(for: order.id, score: score, comment: comment.trimmingCharacters(in: .whitespacesAndNewlines))
-            await load()
-        } catch {
-            let message = error.localizedDescription
-            await load()
-            if review?.reviewed != true { failure = message }
-        }
     }
 }
 

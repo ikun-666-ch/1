@@ -220,14 +220,6 @@ final class RiderStore: ObservableObject {
         try await api.get("/api/couriers/me/history?status=" + status + "&limit=20&offset=" + String(offset))
     }
 
-    func reviewState(for id: String) async throws -> RiderReviewState {
-        try await api.get("/api/orders/" + id)
-    }
-
-    func submitReview(for id: String, score: Int, comment: String) async throws {
-        try await api.send("/api/orders/" + id + "/reviews", body: ["score": score, "comment": comment])
-    }
-
     private func loadAccount() async throws {
         let health: Health = try await api.get("/health", authenticated: false)
         let me: Rider = try await api.get("/api/me")

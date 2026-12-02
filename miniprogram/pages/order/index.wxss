@@ -1,7 +1,5 @@
 .detail-line { display: flex; justify-content: space-between; align-items: baseline; gap: 28rpx; margin-top: 18rpx; padding-top: 18rpx; border-top: 1px solid #e1e5da; text-align: right; overflow-wrap: anywhere; }
 .detail-line .muted { flex-shrink: 0; }
-.score-row { display: flex; gap: 8rpx; margin: 18rpx 0; }
-.score-row button { flex: 1; min-width: 0; width: 0; padding: 0; margin: 0; font-size: 25rpx; line-height: 76rpx; }
 
 .status-panel { padding: 30rpx; margin-bottom: 22rpx; border-radius: 26rpx; color: #fffefa; background: #174d3b; }
 .status-panel .page-title { margin-top: 3rpx; }

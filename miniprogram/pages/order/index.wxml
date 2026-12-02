@@ -34,25 +34,6 @@
       <view wx:elif="{{courier.location_status === 'not_shared_after_delivery'}}" class="muted">本单已结束位置共享</view>
       <view wx:else class="muted">骑手位置暂未更新</view>
     </view>
-    <view wx:if="{{order.status === 'completed' && (order.can_review || order.reviewed)}}" class="card">
-      <view class="section">{{order.reviews_published ? '双方评价' : '订单评价'}}</view>
-      <block wx:if="{{order.reviews_published}}">
-        <view wx:for="{{reviews}}" wx:key="reviewer_id" class="list-row">
-          <view>{{item.mine ? '我的评价' : '骑手评价'}} · {{item.score}} / 5</view>
-          <view class="muted">{{item.comment || '无文字评价'}}</view>
-        </view>
-      </block>
-      <view wx:elif="{{order.reviewed}}" class="muted">评价已提交，骑手提交后即可查看双方评价。</view>
-      <block wx:elif="{{order.can_review}}">
-        <view class="muted">双方都提交后，才会显示评分和留言。</view>
-        <view class="score-row">
-          <button wx:for="{{[1,2,3,4,5]}}" wx:key="*this" size="mini" class="{{reviewScore === item ? 'primary' : ''}}" disabled="{{busy}}" data-score="{{item}}" bindtap="chooseReviewScore">{{item}} 分</button>
-        </view>
-        <textarea class="field" auto-height="{{true}}" maxlength="500" value="{{reviewComment}}" placeholder="评价留言（选填）" disabled="{{busy}}" bindinput="inputReview"/>
-        <view wx:if="{{reviewError}}" class="error">{{reviewError}}</view>
-        <button class="primary" loading="{{busy}}" disabled="{{busy}}" bindtap="submitReview">提交评价</button>
-      </block>
-    </view>
     <button disabled="{{busy}}" bindtap="refresh">刷新进度</button>
   </block>
 </view>

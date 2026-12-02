@@ -171,25 +171,10 @@ struct RiderOrder: Decodable, Identifiable {
     let note: String?
     let status: String
     let deliveredAt: TimeInterval?
-    let reviewed: Bool?
 }
 struct RiderHistory: Decodable {
     let items: [RiderOrder]
     let total: Int
-}
-
-struct RiderOrderReview: Decodable, Identifiable {
-    let reviewerId: String
-    let score: Int
-    let comment: String
-    var id: String { reviewerId }
-}
-
-struct RiderReviewState: Decodable {
-    let courierId: String
-    let canReview: Bool?
-    let reviewed: Bool?
-    let reviews: [RiderOrderReview]
 }
 
 struct RiderStop: Decodable { let orderId: String; let kind: String }

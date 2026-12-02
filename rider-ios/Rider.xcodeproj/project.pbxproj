@@ -11,16 +11,18 @@
         100000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
         100000000000000000000006 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Rider.app; sourceTree = BUILT_PRODUCTS_DIR; };
         100000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = image.png; path = BoarLogo.png; sourceTree = "<group>"; };
+        100000000000000000000008 = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+        200000000000000000000006 = {isa = PBXBuildFile; fileRef = 100000000000000000000008; };
         200000000000000000000005 = {isa = PBXBuildFile; fileRef = 100000000000000000000007; };
         200000000000000000000001 = {isa = PBXBuildFile; fileRef = 100000000000000000000001; };
         200000000000000000000002 = {isa = PBXBuildFile; fileRef = 100000000000000000000002; };
         200000000000000000000003 = {isa = PBXBuildFile; fileRef = 100000000000000000000003; };
         200000000000000000000004 = {isa = PBXBuildFile; fileRef = 100000000000000000000004; };
         300000000000000000000001 = {isa = PBXGroup; children = (300000000000000000000002, 300000000000000000000003); sourceTree = "<group>"; };
-        300000000000000000000002 = {isa = PBXGroup; children = (100000000000000000000001, 100000000000000000000002, 100000000000000000000003, 100000000000000000000004, 100000000000000000000005, 100000000000000000000007); path = Rider; sourceTree = "<group>"; };
+        300000000000000000000002 = {isa = PBXGroup; children = (100000000000000000000001, 100000000000000000000002, 100000000000000000000003, 100000000000000000000004, 100000000000000000000005, 100000000000000000000007, 100000000000000000000008); path = Rider; sourceTree = "<group>"; };
         300000000000000000000003 = {isa = PBXGroup; children = (100000000000000000000006); name = Products; sourceTree = "<group>"; };
         400000000000000000000001 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (200000000000000000000001, 200000000000000000000002, 200000000000000000000003, 200000000000000000000004); runOnlyForDeploymentPostprocessing = 0; };
-        400000000000000000000002 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (200000000000000000000005); runOnlyForDeploymentPostprocessing = 0; };
+        400000000000000000000002 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (200000000000000000000005, 200000000000000000000006); runOnlyForDeploymentPostprocessing = 0; };
         400000000000000000000003 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
         500000000000000000000001 = {
             isa = PBXNativeTarget; buildConfigurationList = 600000000000000000000002;
@@ -37,8 +39,8 @@
         600000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (700000000000000000000003, 700000000000000000000004); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
         700000000000000000000001 = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_VERSION = 5.0; SWIFT_OPTIMIZATION_LEVEL = "-Onone";}; name = Debug; };
         700000000000000000000002 = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_VERSION = 5.0;}; name = Release; };
-        700000000000000000000003 = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; INFOPLIST_FILE = Rider/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = help.eurasia.rider; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = 1;}; name = Debug; };
-        700000000000000000000004 = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; INFOPLIST_FILE = Rider/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = help.eurasia.rider; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = 1;}; name = Release; };
+        700000000000000000000003 = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; INFOPLIST_FILE = Rider/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = help.eurasia.rider; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = 1;}; name = Debug; };
+        700000000000000000000004 = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; INFOPLIST_FILE = Rider/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = help.eurasia.rider; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = 1;}; name = Release; };
     };
     rootObject = 500000000000000000000002;
 }
