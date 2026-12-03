@@ -18,6 +18,8 @@
 
 ## 环境与构建
 
+Python 课程作业的安全检查器见 [security_audit](security_audit/README.md)。它支持部署配置审计、本地业务权限核验以及 JSON 和 HTML 报告。
+
 需要 **JDK 21、Maven 3.9+**。Node.js 20+ 仅用于前端构建/测试和本地 Docker 测试编排，服务器运行打包后的 JAR 不需要 Node 或编译器。
 
 ```bash

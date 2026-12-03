@@ -1,0 +1,35 @@
+# 校园代取系统安全检查器
+
+Python 课程作业。检查器读取本仓库的 Compose 配置，并可对指定的本地测试实例执行固定的只读 GET 检查。规则覆盖管理员权限矩阵、订单归属、模拟登录状态、HTTPS、跨域头观察、nosniff、数据库端口映射和示例密码，结果写为 JSON 和 HTML。
+
+在仓库根目录执行：
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r security_audit/requirements.txt
+python -m unittest security_audit.test_audit -v
+python security_audit/audit.py
+```
+
+最后一步审计真实项目的 `compose.yaml` 与 `.env.example`。查看 `audit-output/audit.html` 或 `audit-output/audit.json`。工具不读取实际部署的 `.env`。
+
+## 用本地业务实例验收
+
+1. 按根 README 启动 Java 服务，连接独立测试数据库。测试实例可使用显式示例数据配置。
+2. 准备测试管理员和两个不同的普通用户。让其中一个用户在测试库创建一笔订单，记下订单 ID。
+3. 将已有测试会话的访问令牌分别配置为 `AUDIT_ADMIN_TOKEN`、`AUDIT_OWNER_TOKEN`、`AUDIT_OTHER_TOKEN` 环境变量。报告只记录状态和最小证据，省略身份、订单 ID、令牌和响应正文。
+4. 执行 `python security_audit/audit.py --url http://127.0.0.1:8000 --order-id 示例订单ID`，将参数替换为实际测试订单的 ID。
+
+默认 YAML 使用开发配置。可复制 `policy.yaml` 并将 `profile` 改为 `production`，通过 `--policy` 传入，检查模拟部署策略。在线目标接受数字回环地址，例如 `127.0.0.1` 或 `[::1]`，请求禁用代理及自动跳转。
+
+## 判断与演示
+
+- **PASS** 表示符合这条规则。**FAIL** 表示观察到预期之外的管理数据、测试订单内容或生产模拟登录开启。
+- **WARN** 表示需结合环境复核。Compose 的宿主机映射、健康接口的响应头和本地 HTTP 都按部署上下文解释。
+- **SKIP** 表示缺少有效证据，例如令牌失效、身份不匹配、原下单人读不到订单或请求超时。
+- 对订单隔离，先核对两个账号的身份不同，再确认订单本人能读取指定订单。另一个账号返回 403 或 404 时才判定通过。
+- 单元测试以合成响应演示权限通过、错误放行和基准失效的差别。它们是扫描器验证材料，校园系统的实际在线结果需另跑本地实例。
+- 进程在出现 FAIL 时返回 1，输入或文件配置错误返回 2。WARN 和 SKIP 会保留在报告中。
+
+安全响应头观察只覆盖健康接口。项目的业务鉴权使用 Bearer 会话，本版不推断 Cookie 策略，也不根据单次跨域头判定敏感接口可被浏览器跨域读取。

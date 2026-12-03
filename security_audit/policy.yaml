@@ -1,0 +1,5 @@
+profile: development
+token_env:
+  owner: AUDIT_OWNER_TOKEN
+  other: AUDIT_OTHER_TOKEN
+  admin: AUDIT_ADMIN_TOKEN

@@ -19,3 +19,6 @@ backend/target/
 # Per-developer state from WeChat DevTools and Xcode
 miniprogram/project.private.config.json
 xcuserdata/
+
+# Local defensive audit reports
+/audit-output/

@@ -1,0 +1,214 @@
+"""Read-only checks for an explicitly selected local campus-parcel test instance."""
+import argparse
+from dataclasses import asdict, dataclass
+from html import escape
+from ipaddress import ip_address
+import json
+import os
+from pathlib import Path
+import re
+from urllib.parse import urlsplit
+
+import httpx
+import yaml
+
+
+@dataclass(frozen=True)
+class Finding:
+    rule: str
+    status: str
+    evidence: str
+    recommendation: str = ""
+
+
+def local_origin(value):
+    url = urlsplit(value)
+    try:
+        local = ip_address(url.hostname or "").is_loopback
+        port = url.port
+    except ValueError:
+        local, port = False, None
+    if (not local or url.scheme not in {"http", "https"} or url.username is not None
+            or url.path not in {"", "/"} or url.query or url.fragment or port == 0):
+        raise ValueError("Use an HTTP(S) loopback origin such as http://127.0.0.1:8000")
+    return f"{url.scheme}://{url.netloc}"
+
+
+def deployment_checks(root):
+    results = []
+    compose = yaml.safe_load((root / "compose.yaml").read_text(encoding="utf-8"))
+    for name in ("mysql", "redis"):
+        service = compose.get("services", {}).get(name)
+        if not isinstance(service, dict):
+            results.append(Finding(name + "-ports", "SKIP", "未找到预期服务"))
+            continue
+        exposed = bool(service.get("ports")) or service.get("network_mode") == "host"
+        results.append(Finding(name + "-ports", "WARN" if exposed else "PASS",
+                               "存在宿主机网络映射，需核对绑定地址" if exposed else "Compose 未声明宿主机端口映射",
+                               "仅向需要访问的接口开放数据库"))
+    placeholders = re.compile(r"(?i)(?:change.?me|password|example|123456|root|redis|admin)")
+    example = (root / ".env.example").read_text(encoding="utf-8")
+    values = dict(re.findall(r"^\s*(MYSQL_ROOT_PASSWORD|MYSQL_PASSWORD|REDIS_PASSWORD)=(.*)$", example, re.M))
+    risky = any(placeholders.fullmatch(v.strip().strip("\"'")) for v in values.values())
+    status = "WARN" if risky else "PASS" if len(values) == 3 and not any(v.strip() for v in values.values()) else "SKIP"
+    results.append(Finding("example-passwords", status, {
+        "WARN": "示例包含常见弱密码", "PASS": "三项示例密码均留空",
+        "SKIP": "示例文件需要人工核对，部署密码未验证"
+    }[status], "部署时配置独立随机密码"))
+    return results
+
+
+def online_checks(client, profile, order_id, tokens):
+    results = []
+
+    def get(path, role=None):
+        headers = {"Authorization": "Bearer " + tokens[role]} if role else {}
+        client.cookies.clear()
+        try:
+            return client.get(path, headers=headers)
+        except httpx.RequestError:
+            return None
+
+    def payload(response):
+        if response is not None and response.status_code == 200:
+            try:
+                body = response.json()
+                return body if isinstance(body, dict) else {}
+            except ValueError:
+                pass
+        return {}
+
+    def code(response):
+        return str(response.status_code) if response is not None else "无响应"
+
+    def blocked(rule, response, expected, matches, ready=True):
+        if not ready:
+            results.append(Finding(rule, "SKIP", "测试身份或订单基准未验证"))
+            return
+        if response is not None and response.status_code in expected:
+            status = "PASS"
+        elif matches(payload(response)):
+            status = "FAIL"
+        else:
+            status = "SKIP"
+        results.append(Finding(rule, status, f"预期 HTTP {'/'.join(map(str, expected))}；实际 {code(response)}",
+                               "核对服务端角色或订单归属校验"))
+
+    health = get("/health")
+    mock = payload(health).get("mock_login_enabled")
+    if not isinstance(mock, bool):
+        results.append(Finding("mock-login", "SKIP", "未读到有效的健康接口配置"))
+    elif profile == "production":
+        results.append(Finding("mock-login", "FAIL" if mock else "PASS",
+                               f"生产配置模拟登录：{'开启' if mock else '关闭'}",
+                               "生产环境关闭模拟登录"))
+    else:
+        results.append(Finding("mock-login", "SKIP", f"开发配置模拟登录：{'开启' if mock else '关闭'}"))
+
+    encrypted = client.base_url.scheme == "https"
+    results.append(Finding("https", "PASS" if encrypted and health is not None
+                           else "WARN" if profile == "production" and not encrypted else "SKIP",
+                           "本地 HTTPS 可达" if encrypted and health is not None
+                           else "本地 HTTPS 未验证" if encrypted else "实例使用本地 HTTP",
+                           "生产入口启用 HTTPS"))
+    policy = health.headers.get("access-control-allow-origin") if health is not None else None
+    results.append(Finding("cors-observation", "WARN" if policy == "*" else "SKIP",
+                           "健康接口返回通配跨域头" if policy == "*" else "单次请求不足以验证跨域策略",
+                           "核对敏感接口允许的来源"))
+    if health is None:
+        results.append(Finding("nosniff", "SKIP", "健康接口不可达"))
+    else:
+        present = health.headers.get("x-content-type-options", "").lower() == "nosniff"
+        results.append(Finding("nosniff", "PASS" if present else "WARN",
+                               "健康接口包含 nosniff" if present else "健康接口未返回 nosniff",
+                               "为 Web 响应配置 X-Content-Type-Options"))
+
+    identities = {role: payload(get("/api/me", role)) for role in tokens}
+
+    def valid(role, expected):
+        identity = identities.get(role, {})
+        roles = identity.get("roles")
+        return (bool(identity.get("id")) and isinstance(roles, list)
+                and all(isinstance(value, str) for value in roles) and set(roles) == expected)
+
+    def stats_payload(body):
+        return isinstance(body.get("users"), int) and isinstance(body.get("orders"), dict)
+
+    admin_ready = valid("admin", {"user", "admin"})
+    owner_ready = valid("owner", {"user"})
+    other_ready = valid("other", {"user"})
+    stats = "/api/admin/stats"
+    blocked("admin-anonymous", get(stats), (401, 403), stats_payload)
+    blocked("admin-ordinary-user", get(stats, "owner") if owner_ready else None,
+            (403, 404), stats_payload, owner_ready)
+    response = get(stats, "admin") if admin_ready else None
+    results.append(Finding("admin-positive-control", "PASS" if stats_payload(payload(response)) else "SKIP",
+                           f"已校验管理员请求状态：{code(response)}"))
+
+    distinct = owner_ready and other_ready and identities["owner"]["id"] != identities["other"]["id"]
+    if order_id and distinct:
+        path = "/api/customer/orders/" + order_id
+        def expected_order(body):
+            return body.get("id") == order_id
+
+        baseline = expected_order(payload(get(path, "owner")))
+        blocked("order-isolation", get(path, "other") if baseline else None,
+                (403, 404), expected_order, baseline)
+    else:
+        results.append(Finding("order-isolation", "SKIP", "需要两个不同的普通测试账号及已知订单"))
+    return results
+
+
+def write_reports(output, findings):
+    output.mkdir(parents=True, exist_ok=True)
+    counts = {status: sum(f.status == status for f in findings) for status in ("PASS", "FAIL", "WARN", "SKIP")}
+    (output / "audit.json").write_text(json.dumps(
+        {"summary": counts, "findings": [asdict(row) for row in findings]}, ensure_ascii=False, indent=2
+    ) + "\n", encoding="utf-8")
+    rows = "\n".join("<tr>" + "".join(f"<td>{escape(value)}</td>" for value in
+                                      (row.rule, row.status, row.evidence, row.recommendation)) + "</tr>"
+                     for row in findings)
+    (output / "audit.html").write_text(
+        '<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><title>校园代取安全检查</title>'
+        '<style>body{font:16px system-ui;margin:2rem}table{border-collapse:collapse}'
+        'th,td{border:1px solid #bbb;text-align:left;padding:.5rem}</style>'
+        '<h1>校园代取安全检查</h1><p>' + " · ".join(f"{k} {v}" for k, v in counts.items()) +
+        '</p><table><thead><tr><th>规则</th><th>状态</th><th>证据</th><th>建议</th></tr></thead>'
+        '<tbody>' + rows + '</tbody></table></html>', encoding="utf-8"
+    )
+    return counts
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--policy", type=Path, default=Path(__file__).with_name("policy.yaml"))
+    parser.add_argument("--project", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--output", type=Path, default=Path("audit-output"))
+    parser.add_argument("--url", help="Local HTTP(S) origin; omit for static configuration checks")
+    parser.add_argument("--order-id", help="Existing synthetic order owned by the test owner")
+    args = parser.parse_args(argv)
+    try:
+        policy = yaml.safe_load(args.policy.read_text(encoding="utf-8"))
+        profile = policy["profile"]
+        if profile not in {"development", "production"}:
+            raise ValueError("profile must be development or production")
+        if args.order_id and not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", args.order_id):
+            raise ValueError("Invalid test order ID")
+        findings = deployment_checks(args.project)
+        if args.url:
+            tokens = {role: os.environ[env] for role, env in policy["token_env"].items()
+                      if role in {"owner", "other", "admin"} and os.environ.get(env)}
+            with httpx.Client(base_url=local_origin(args.url), timeout=5, trust_env=False,
+                              follow_redirects=False) as client:
+                findings.extend(online_checks(client, profile, args.order_id, tokens))
+        else:
+            findings.append(Finding("online-checks", "SKIP", "未指定本地业务实例"))
+        counts = write_reports(args.output, findings)
+    except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError) as error:
+        parser.error(str(error))
+    print(" · ".join(f"{k} {v}" for k, v in counts.items()))
+    return int(counts["FAIL"] > 0)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
