@@ -1,0 +1,76 @@
+{
+  "summary": {
+    "PASS": 7,
+    "FAIL": 0,
+    "WARN": 1,
+    "SKIP": 3
+  },
+  "findings": [
+    {
+      "rule": "mysql-ports",
+      "status": "PASS",
+      "evidence": "Compose 未声明宿主机端口映射",
+      "recommendation": "仅向需要访问的接口开放数据库"
+    },
+    {
+      "rule": "redis-ports",
+      "status": "PASS",
+      "evidence": "Compose 未声明宿主机端口映射",
+      "recommendation": "仅向需要访问的接口开放数据库"
+    },
+    {
+      "rule": "example-passwords",
+      "status": "PASS",
+      "evidence": "三项示例密码均留空",
+      "recommendation": "部署时配置独立随机密码"
+    },
+    {
+      "rule": "mock-login",
+      "status": "SKIP",
+      "evidence": "开发配置模拟登录：开启",
+      "recommendation": ""
+    },
+    {
+      "rule": "https",
+      "status": "SKIP",
+      "evidence": "实例使用本地 HTTP",
+      "recommendation": "生产入口启用 HTTPS"
+    },
+    {
+      "rule": "cors-observation",
+      "status": "SKIP",
+      "evidence": "单次请求不足以验证跨域策略",
+      "recommendation": "核对敏感接口允许的来源"
+    },
+    {
+      "rule": "nosniff",
+      "status": "WARN",
+      "evidence": "健康接口未返回 nosniff",
+      "recommendation": "为 Web 响应配置 X-Content-Type-Options"
+    },
+    {
+      "rule": "admin-anonymous",
+      "status": "PASS",
+      "evidence": "预期 HTTP 401/403；实际 401",
+      "recommendation": "核对服务端角色或订单归属校验"
+    },
+    {
+      "rule": "admin-ordinary-user",
+      "status": "PASS",
+      "evidence": "预期 HTTP 403/404；实际 403",
+      "recommendation": "核对服务端角色或订单归属校验"
+    },
+    {
+      "rule": "admin-positive-control",
+      "status": "PASS",
+      "evidence": "已校验管理员请求状态：200",
+      "recommendation": ""
+    },
+    {
+      "rule": "order-isolation",
+      "status": "PASS",
+      "evidence": "预期 HTTP 403/404；实际 404",
+      "recommendation": "核对服务端角色或订单归属校验"
+    }
+  ]
+}
