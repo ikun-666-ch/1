@@ -17,7 +17,8 @@ class AuditTests(unittest.TestCase):
             role = request.headers.get("authorization", "").removeprefix("Bearer ")
             path = request.url.path
             if path == "/health":
-                return httpx.Response(200, json={"mock_login_enabled": leak},
+                return httpx.Response(200, json={"scope": "identity-and-orders-api", "status": "ok",
+                                                 "mock_login_enabled": leak},
                                       headers={"x-content-type-options": "nosniff"})
             if path == "/api/me":
                 return httpx.Response(200, json={"id": "owner" if same_user and role == "other" else role,
@@ -53,6 +54,23 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(self.scenario(same_user=True)["order-isolation"], "SKIP")
         self.assertEqual(self.scenario(owner_status=404)["order-isolation"], "SKIP")
         self.assertEqual(self.scenario(html=True)["admin-anonymous"], "SKIP")
+
+    def test_wrong_or_starting_service_receives_only_anonymous_health_request(self):
+        for scope, status, code in (("other", "ok", 200), ("identity-and-orders-api", "starting", 503)):
+            with self.subTest(scope=scope, status=status):
+                calls = []
+
+                def respond(request):
+                    calls.append(request)
+                    return httpx.Response(code, json={"scope": scope, "status": status})
+
+                with httpx.Client(base_url="http://127.0.0.1:8000",
+                                  transport=httpx.MockTransport(respond)) as client:
+                    result = online_checks(client, "development", "test-order",
+                                           {"admin": "test-session"})
+                self.assertEqual([(row.rule, row.status) for row in result], [("target-readiness", "SKIP")])
+                self.assertEqual([request.url.path for request in calls], ["/health"])
+                self.assertNotIn("authorization", calls[0].headers)
 
     def test_origins_are_loopback_only(self):
         self.assertEqual(local_origin("https://[::1]:8000/"), "https://[::1]:8000")

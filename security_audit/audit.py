@@ -81,10 +81,7 @@ def online_checks(client, profile, order_id, tokens):
     def code(response):
         return str(response.status_code) if response is not None else "无响应"
 
-    def blocked(rule, response, expected, matches, ready=True):
-        if not ready:
-            results.append(Finding(rule, "SKIP", "测试身份或订单基准未验证"))
-            return
+    def blocked(rule, response, expected, matches):
         if response is not None and response.status_code in expected:
             status = "PASS"
         elif matches(payload(response)):
@@ -95,7 +92,14 @@ def online_checks(client, profile, order_id, tokens):
                                "核对服务端角色或订单归属校验"))
 
     health = get("/health")
-    mock = payload(health).get("mock_login_enabled")
+    health_body = payload(health)
+    if health_body.get("scope") != "identity-and-orders-api" or health_body.get("status") != "ok":
+        return [Finding("target-readiness", "SKIP",
+                        f"未确认本地校园代取服务已就绪。健康接口 HTTP {code(health)}",
+                        "检查目标地址、服务启动状态和后台日志")]
+    results.append(Finding("target-readiness", "PASS", "健康接口确认校园代取服务已就绪"))
+
+    mock = health_body.get("mock_login_enabled")
     if not isinstance(mock, bool):
         results.append(Finding("mock-login", "SKIP", "未读到有效的健康接口配置"))
     elif profile == "production":
@@ -134,28 +138,45 @@ def online_checks(client, profile, order_id, tokens):
     def stats_payload(body):
         return isinstance(body.get("users"), int) and isinstance(body.get("orders"), dict)
 
-    admin_ready = valid("admin", {"user", "admin"})
-    owner_ready = valid("owner", {"user"})
-    other_ready = valid("other", {"user"})
+    identity_problems = {}
+    for role, expected in (("admin", {"user", "admin"}), ("owner", {"user"}), ("other", {"user"})):
+        if role not in tokens:
+            identity_problems[role] = f"未设置 {role} 测试会话"
+        elif not valid(role, expected):
+            identity_problems[role] = f"{role} 测试会话无效或角色不匹配"
+
     stats = "/api/admin/stats"
     blocked("admin-anonymous", get(stats), (401, 403), stats_payload)
-    blocked("admin-ordinary-user", get(stats, "owner") if owner_ready else None,
-            (403, 404), stats_payload, owner_ready)
-    response = get(stats, "admin") if admin_ready else None
-    results.append(Finding("admin-positive-control", "PASS" if stats_payload(payload(response)) else "SKIP",
-                           f"已校验管理员请求状态：{code(response)}"))
+    if "owner" in identity_problems:
+        results.append(Finding("admin-ordinary-user", "SKIP", identity_problems["owner"]))
+    else:
+        blocked("admin-ordinary-user", get(stats, "owner"), (403, 404), stats_payload)
+    if "admin" in identity_problems:
+        results.append(Finding("admin-positive-control", "SKIP", identity_problems["admin"]))
+    else:
+        response = get(stats, "admin")
+        results.append(Finding("admin-positive-control", "PASS" if stats_payload(payload(response)) else "SKIP",
+                               f"管理员接口实际 HTTP {code(response)}"))
 
-    distinct = owner_ready and other_ready and identities["owner"]["id"] != identities["other"]["id"]
-    if order_id and distinct:
+    prerequisites = [identity_problems[role] for role in ("owner", "other") if role in identity_problems]
+    if not order_id:
+        prerequisites.append("未指定测试订单")
+    if not prerequisites and identities["owner"]["id"] == identities["other"]["id"]:
+        prerequisites.append("两份测试会话属于同一个账号")
+    if prerequisites:
+        results.append(Finding("order-isolation", "SKIP", "；".join(prerequisites)))
+    else:
         path = "/api/customer/orders/" + order_id
+
         def expected_order(body):
             return body.get("id") == order_id
 
-        baseline = expected_order(payload(get(path, "owner")))
-        blocked("order-isolation", get(path, "other") if baseline else None,
-                (403, 404), expected_order, baseline)
-    else:
-        results.append(Finding("order-isolation", "SKIP", "需要两个不同的普通测试账号及已知订单"))
+        baseline = get(path, "owner")
+        if expected_order(payload(baseline)):
+            blocked("order-isolation", get(path, "other"), (403, 404), expected_order)
+        else:
+            results.append(Finding("order-isolation", "SKIP",
+                                   f"未验证订单本人能读取指定订单。实际 HTTP {code(baseline)}"))
     return results
 
 
