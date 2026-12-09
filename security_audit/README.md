@@ -37,3 +37,15 @@ python security_audit/audit.py
 安全响应头观察只覆盖健康接口。项目的业务鉴权使用 Bearer 会话，本版不推断 Cookie 策略，也不根据单次跨域头判定敏感接口可被浏览器跨域读取。
 
 答辩可参考[仓库已有的本地 Java 联调报告](reports/2026-12-04-local/README.md)。该报告保留当时的测试范围、结果和使用的检查器版本。
+
+## 对比两次检查
+
+使用 `--baseline` 读取先前的 `audit.json`，并把本次结果写到另一个目录。以下命令演示如何将仅含静态检查的本次报告与历史报告比较：
+
+```sh
+python security_audit/audit.py \
+  --baseline security_audit/reports/2026-12-04-local/audit.json \
+  --output audit-output/compare
+```
+
+JSON 的 `comparison` 和 HTML 的对比表列出状态改变、新增或本次缺失的规则。比较结果只记录规则名和前后状态。要判断某项问题是否解决，请使用相同的测试范围和账号条件重新检查；本次跳过或未覆盖的规则仍需验证。退出码由本次结果决定。

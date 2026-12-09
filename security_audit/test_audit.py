@@ -1,10 +1,13 @@
+import json
 from pathlib import Path
 import tempfile
 import unittest
 
 import httpx
 
-from security_audit.audit import Finding, deployment_checks, local_origin, online_checks, write_reports
+from security_audit.audit import (
+    Finding, compare_reports, deployment_checks, local_origin, online_checks, write_reports,
+)
 
 
 class AuditTests(unittest.TestCase):
@@ -90,6 +93,32 @@ class AuditTests(unittest.TestCase):
             self.assertEqual(totals["FAIL"], 1)
             self.assertIn("&lt;script&gt;", (directory / "audit.html").read_text())
             self.assertTrue((directory / "audit.json").exists())
+
+    def test_baseline_comparison_keeps_missing_and_skipped_results_distinct(self):
+        baseline = {"findings": [
+            {"rule": "access", "status": "FAIL", "evidence": "not-for-export"},
+            {"rule": "retired", "status": "WARN"},
+            {"rule": "static", "status": "PASS"},
+        ]}
+        current = [Finding("access", "SKIP", ""), Finding("new-rule", "PASS", ""), Finding("static", "PASS", "")]
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            counts = write_reports(directory, current, baseline=baseline)
+            report = json.loads((directory / "audit.json").read_text())
+            self.assertEqual(counts["FAIL"], 0)
+            self.assertEqual(report["comparison"], [
+                {"rule": "access", "before": "FAIL", "after": "SKIP"},
+                {"rule": "new-rule", "before": None, "after": "PASS"},
+                {"rule": "retired", "before": "WARN", "after": None},
+            ])
+            html = (directory / "audit.html").read_text()
+            self.assertIn("与基准报告比较", html)
+            self.assertNotIn("not-for-export", html)
+
+    def test_baseline_rejects_duplicate_rules(self):
+        baseline = {"findings": [{"rule": "access", "status": "PASS"}] * 2}
+        with self.assertRaises(ValueError):
+            compare_reports(baseline, [])
 
 
 if __name__ == "__main__":

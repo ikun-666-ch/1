@@ -180,22 +180,58 @@ def online_checks(client, profile, order_id, tokens):
     return results
 
 
-def write_reports(output, findings):
+def compare_reports(baseline, findings):
+    """Compare rule statuses without copying evidence or conclusions from the baseline."""
+    if not isinstance(baseline, dict) or not isinstance(baseline.get("findings"), list):
+        raise ValueError("基准报告必须包含 findings 列表")
+    previous = {}
+    for row in baseline["findings"]:
+        if not isinstance(row, dict):
+            raise ValueError("基准报告含无效检查条目")
+        rule, status = row.get("rule"), row.get("status")
+        if (not isinstance(rule, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", rule)
+                or status not in ("PASS", "FAIL", "WARN", "SKIP") or rule in previous):
+            raise ValueError("基准报告含无效或重复的规则状态")
+        previous[rule] = status
+    current = {finding.rule: finding.status for finding in findings}
+    return [
+        {"rule": rule, "before": previous.get(rule), "after": current.get(rule)}
+        for rule in sorted(previous.keys() | current.keys())
+        if previous.get(rule) != current.get(rule)
+    ]
+
+
+def table_rows(rows):
+    return "\n".join("<tr>" + "".join(f"<td>{escape(value)}</td>" for value in row) + "</tr>"
+                     for row in rows)
+
+
+def write_reports(output, findings, *, baseline=None):
+    comparison = compare_reports(baseline, findings) if baseline is not None else None
     output.mkdir(parents=True, exist_ok=True)
     counts = {status: sum(f.status == status for f in findings) for status in ("PASS", "FAIL", "WARN", "SKIP")}
-    (output / "audit.json").write_text(json.dumps(
-        {"summary": counts, "findings": [asdict(row) for row in findings]}, ensure_ascii=False, indent=2
-    ) + "\n", encoding="utf-8")
-    rows = "\n".join("<tr>" + "".join(f"<td>{escape(value)}</td>" for value in
-                                      (row.rule, row.status, row.evidence, row.recommendation)) + "</tr>"
-                     for row in findings)
+    report = {"summary": counts, "findings": [asdict(row) for row in findings]}
+    comparison_html = ""
+    if comparison is not None:
+        report["comparison"] = comparison
+        changes = table_rows((row["rule"], row["before"] or "未记录", row["after"] or "未记录")
+                             for row in comparison)
+        comparison_html = (
+            '<h2>与基准报告比较</h2><p>仅比较规则状态。跳过或本次未记录的规则需要重新检查。</p>'
+            '<table><thead><tr><th>规则</th><th>基准</th><th>本次</th></tr></thead>'
+            '<tbody>' + changes + '</tbody></table>' if comparison else
+            '<h2>与基准报告比较</h2><p>规则状态没有变化。</p>'
+        )
+    (output / "audit.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+                                     encoding="utf-8")
+    rows = table_rows((row.rule, row.status, row.evidence, row.recommendation) for row in findings)
     (output / "audit.html").write_text(
         '<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><title>校园代取安全检查</title>'
         '<style>body{font:16px system-ui;margin:2rem}table{border-collapse:collapse}'
         'th,td{border:1px solid #bbb;text-align:left;padding:.5rem}</style>'
         '<h1>校园代取安全检查</h1><p>' + " · ".join(f"{k} {v}" for k, v in counts.items()) +
         '</p><table><thead><tr><th>规则</th><th>状态</th><th>证据</th><th>建议</th></tr></thead>'
-        '<tbody>' + rows + '</tbody></table></html>', encoding="utf-8"
+        '<tbody>' + rows + '</tbody></table>' + comparison_html + '</html>', encoding="utf-8"
     )
     return counts
 
@@ -205,6 +241,7 @@ def main(argv=None):
     parser.add_argument("--policy", type=Path, default=Path(__file__).with_name("policy.yaml"))
     parser.add_argument("--project", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--output", type=Path, default=Path("audit-output"))
+    parser.add_argument("--baseline", type=Path, help="Previous audit.json to compare")
     parser.add_argument("--url", help="Local HTTP(S) origin; omit for static configuration checks")
     parser.add_argument("--order-id", help="Existing synthetic order owned by the test owner")
     args = parser.parse_args(argv)
@@ -224,7 +261,14 @@ def main(argv=None):
                 findings.extend(online_checks(client, profile, args.order_id, tokens))
         else:
             findings.append(Finding("online-checks", "SKIP", "未指定本地业务实例"))
-        counts = write_reports(args.output, findings)
+        baseline = None
+        if args.baseline:
+            if args.baseline.resolve() == (args.output / "audit.json").resolve():
+                raise ValueError("请为本次报告使用另一个输出目录，保留原基准报告")
+            baseline = json.loads(args.baseline.read_text(encoding="utf-8"))
+            if not isinstance(baseline, dict):
+                raise ValueError("基准报告必须为 JSON 对象")
+        counts = write_reports(args.output, findings, baseline=baseline)
     except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError) as error:
         parser.error(str(error))
     print(" · ".join(f"{k} {v}" for k, v in counts.items()))
