@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>校园代取安全检查台</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header class="heading">
+      <h1>校园代取安全检查台</h1>
+      <p>逐项验证部署配置、管理员权限和订单隔离。</p>
+    </header>
+    <div class="layout">
+      <section class="panel settings" aria-labelledby="target-heading">
+        <h2 id="target-heading">检查目标</h2>
+        <form id="check-form">
+          <label for="target">本机测试域名</label>
+          <input id="target" name="target" value="localhost" required maxlength="253" autocomplete="off" spellcheck="false" aria-describedby="target-hint">
+          <p class="hint" id="target-hint">默认 localhost。可通过启动参数登记其他本机测试域名。</p>
+          <label for="order">测试订单编号</label>
+          <input id="order" name="order" placeholder="可留空" pattern="[a-zA-Z0-9_\-]{1,64}" maxlength="64" autocomplete="off" spellcheck="false">
+          <label for="mode">检查模式</label>
+          <select id="mode" name="mode">
+            <option value="demo">样例演示</option>
+            <option value="local">本机测试服务</option>
+          </select>
+          <p class="hint" id="mode-hint">使用合成 HTTP 响应，无需启动 Java / MySQL。</p>
+          <button type="submit" id="start">开始检查</button>
+        </form>
+      </section>
+
+      <section class="panel results" aria-labelledby="results-heading">
+        <div class="results-heading">
+          <h2 id="results-heading">检查结果</h2>
+          <p id="progress" role="status">等待开始</p>
+        </div>
+        <div class="metrics" id="metrics">
+          <div><span>通过</span><strong data-count="PASS">0</strong></div>
+          <div><span>失败</span><strong data-count="FAIL">0</strong></div>
+          <div><span>警告</span><strong data-count="WARN">0</strong></div>
+          <div><span>跳过</span><strong data-count="SKIP">0</strong></div>
+        </div>
+        <p class="source" id="source" hidden></p>
+        <p class="error" id="error" role="alert" hidden></p>
+        <p class="empty" id="empty">开始后，每项检查的状态和证据会显示在这里。</p>
+        <ol class="findings" id="findings" aria-label="规则明细"></ol>
+        <div class="downloads" id="downloads" hidden>
+          <a id="download-html" download>下载 HTML 报告</a>
+          <a id="download-json" download>下载 JSON 明细</a>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

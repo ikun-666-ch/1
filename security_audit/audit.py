@@ -44,31 +44,36 @@ def local_origin(value):
 
 
 def deployment_checks(root):
-    results = []
+    return list(iter_deployment_checks(root))
+
+
+def iter_deployment_checks(root):
     compose = yaml.safe_load((root / "compose.yaml").read_text(encoding="utf-8"))
     for name in ("mysql", "redis"):
         service = compose.get("services", {}).get(name)
         if not isinstance(service, dict):
-            results.append(Finding(name + "-ports", "SKIP", "未找到预期服务"))
+            yield Finding(name + "-ports", "SKIP", "未找到预期服务")
             continue
         exposed = bool(service.get("ports")) or service.get("network_mode") == "host"
-        results.append(Finding(name + "-ports", "WARN" if exposed else "PASS",
+        yield Finding(name + "-ports", "WARN" if exposed else "PASS",
                                "存在宿主机网络映射，需核对绑定地址" if exposed else "Compose 未声明宿主机端口映射",
-                               "仅向需要访问的接口开放数据库"))
+                               "仅向需要访问的接口开放数据库")
     placeholders = re.compile(r"(?i)(?:change.?me|password|example|123456|root|redis|admin)")
     example = (root / ".env.example").read_text(encoding="utf-8")
     values = dict(re.findall(r"^\s*(MYSQL_ROOT_PASSWORD|MYSQL_PASSWORD|REDIS_PASSWORD)=(.*)$", example, re.M))
     risky = any(placeholders.fullmatch(v.strip().strip("\"'")) for v in values.values())
     status = "WARN" if risky else "PASS" if len(values) == 3 and not any(v.strip() for v in values.values()) else "SKIP"
-    results.append(Finding("example-passwords", status, {
+    yield Finding("example-passwords", status, {
         "WARN": "示例包含常见弱密码", "PASS": "三项示例密码均留空",
         "SKIP": "示例文件需要人工核对，部署密码未验证"
-    }[status], "部署时配置独立随机密码"))
-    return results
+    }[status], "部署时配置独立随机密码")
 
 
 def online_checks(client, profile, order_id, tokens):
-    results = []
+    return list(iter_online_checks(client, profile, order_id, tokens))
+
+
+def iter_online_checks(client, profile, order_id, tokens):
 
     def get(path, role=None):
         headers = {"Authorization": "Bearer " + tokens[role]} if role else {}
@@ -97,44 +102,45 @@ def online_checks(client, profile, order_id, tokens):
             status = "FAIL"
         else:
             status = "SKIP"
-        results.append(Finding(rule, status, f"预期 HTTP {'/'.join(map(str, expected))}；实际 {code(response)}",
-                               "核对服务端角色或订单归属校验"))
+        return Finding(rule, status, f"预期 HTTP {'/'.join(map(str, expected))}；实际 {code(response)}",
+                               "核对服务端角色或订单归属校验")
 
     health = get("/health")
     health_body = payload(health)
     if health_body.get("scope") != "identity-and-orders-api" or health_body.get("status") != "ok":
-        return [Finding("target-readiness", "SKIP",
+        yield Finding("target-readiness", "SKIP",
                         f"未确认本地校园代取服务已就绪。健康接口 HTTP {code(health)}",
-                        "检查目标地址、服务启动状态和后台日志")]
-    results.append(Finding("target-readiness", "PASS", "健康接口确认校园代取服务已就绪"))
+                        "检查目标地址、服务启动状态和后台日志")
+        return
+    yield Finding("target-readiness", "PASS", "健康接口确认校园代取服务已就绪")
 
     mock = health_body.get("mock_login_enabled")
     if not isinstance(mock, bool):
-        results.append(Finding("mock-login", "SKIP", "未读到有效的健康接口配置"))
+        yield Finding("mock-login", "SKIP", "未读到有效的健康接口配置")
     elif profile == "production":
-        results.append(Finding("mock-login", "FAIL" if mock else "PASS",
+        yield Finding("mock-login", "FAIL" if mock else "PASS",
                                f"生产配置模拟登录：{'开启' if mock else '关闭'}",
-                               "生产环境关闭模拟登录"))
+                               "生产环境关闭模拟登录")
     else:
-        results.append(Finding("mock-login", "SKIP", f"开发配置模拟登录：{'开启' if mock else '关闭'}"))
+        yield Finding("mock-login", "SKIP", f"开发配置模拟登录：{'开启' if mock else '关闭'}")
 
     encrypted = client.base_url.scheme == "https"
-    results.append(Finding("https", "PASS" if encrypted and health is not None
+    yield Finding("https", "PASS" if encrypted and health is not None
                            else "WARN" if profile == "production" and not encrypted else "SKIP",
                            "本地 HTTPS 可达" if encrypted and health is not None
                            else "本地 HTTPS 未验证" if encrypted else "实例使用本地 HTTP",
-                           "生产入口启用 HTTPS"))
+                           "生产入口启用 HTTPS")
     policy = health.headers.get("access-control-allow-origin") if health is not None else None
-    results.append(Finding("cors-observation", "WARN" if policy == "*" else "SKIP",
+    yield Finding("cors-observation", "WARN" if policy == "*" else "SKIP",
                            "健康接口返回通配跨域头" if policy == "*" else "单次请求不足以验证跨域策略",
-                           "核对敏感接口允许的来源"))
+                           "核对敏感接口允许的来源")
     if health is None:
-        results.append(Finding("nosniff", "SKIP", "健康接口不可达"))
+        yield Finding("nosniff", "SKIP", "健康接口不可达")
     else:
         present = health.headers.get("x-content-type-options", "").lower() == "nosniff"
-        results.append(Finding("nosniff", "PASS" if present else "WARN",
+        yield Finding("nosniff", "PASS" if present else "WARN",
                                "健康接口包含 nosniff" if present else "健康接口未返回 nosniff",
-                               "为 Web 响应配置 X-Content-Type-Options"))
+                               "为 Web 响应配置 X-Content-Type-Options")
 
     identities = {role: payload(get("/api/me", role)) for role in tokens}
 
@@ -155,17 +161,17 @@ def online_checks(client, profile, order_id, tokens):
             identity_problems[role] = f"{role} 测试会话无效或角色不匹配"
 
     stats = "/api/admin/stats"
-    blocked("admin-anonymous", get(stats), (401, 403), stats_payload)
+    yield blocked("admin-anonymous", get(stats), (401, 403), stats_payload)
     if "owner" in identity_problems:
-        results.append(Finding("admin-ordinary-user", "SKIP", identity_problems["owner"]))
+        yield Finding("admin-ordinary-user", "SKIP", identity_problems["owner"])
     else:
-        blocked("admin-ordinary-user", get(stats, "owner"), (403, 404), stats_payload)
+        yield blocked("admin-ordinary-user", get(stats, "owner"), (403, 404), stats_payload)
     if "admin" in identity_problems:
-        results.append(Finding("admin-positive-control", "SKIP", identity_problems["admin"]))
+        yield Finding("admin-positive-control", "SKIP", identity_problems["admin"])
     else:
         response = get(stats, "admin")
-        results.append(Finding("admin-positive-control", "PASS" if stats_payload(payload(response)) else "SKIP",
-                               f"管理员接口实际 HTTP {code(response)}"))
+        yield Finding("admin-positive-control", "PASS" if stats_payload(payload(response)) else "SKIP",
+                               f"管理员接口实际 HTTP {code(response)}")
 
     prerequisites = [identity_problems[role] for role in ("owner", "other") if role in identity_problems]
     if not order_id:
@@ -173,7 +179,7 @@ def online_checks(client, profile, order_id, tokens):
     if not prerequisites and identities["owner"]["id"] == identities["other"]["id"]:
         prerequisites.append("两份测试会话属于同一个账号")
     if prerequisites:
-        results.append(Finding("order-isolation", "SKIP", "；".join(prerequisites)))
+        yield Finding("order-isolation", "SKIP", "；".join(prerequisites))
     else:
         path = "/api/customer/orders/" + order_id
 
@@ -182,11 +188,10 @@ def online_checks(client, profile, order_id, tokens):
 
         baseline = get(path, "owner")
         if expected_order(payload(baseline)):
-            blocked("order-isolation", get(path, "other"), (403, 404), expected_order)
+            yield blocked("order-isolation", get(path, "other"), (403, 404), expected_order)
         else:
-            results.append(Finding("order-isolation", "SKIP",
-                                   f"未验证订单本人能读取指定订单。实际 HTTP {code(baseline)}"))
-    return results
+            yield Finding("order-isolation", "SKIP",
+                                   f"未验证订单本人能读取指定订单。实际 HTTP {code(baseline)}")
 
 
 def compare_reports(baseline, findings):
@@ -227,11 +232,15 @@ def permission_coverage(findings: list[Finding]) -> dict:
     return {"status": status, "checks": checks}
 
 
-def write_reports(output, findings, *, baseline=None, coverage=None):
+def write_reports(output, findings, *, baseline=None, coverage=None, source=None):
     comparison = compare_reports(baseline, findings) if baseline is not None else None
     output.mkdir(parents=True, exist_ok=True)
     counts = {status: sum(f.status == status for f in findings) for status in ("PASS", "FAIL", "WARN", "SKIP")}
     report = {"summary": counts, "findings": [asdict(row) for row in findings]}
+    source_html = ""
+    if source is not None:
+        report["source"] = source
+        source_html = "<p>数据来源：" + escape(source) + "</p>"
     coverage_html = ""
     if coverage is not None:
         report["permission_coverage"] = coverage
@@ -260,7 +269,7 @@ def write_reports(output, findings, *, baseline=None, coverage=None):
         '<style>body{font:16px system-ui;margin:2rem}table{border-collapse:collapse}'
         'th,td{border:1px solid #bbb;text-align:left;padding:.5rem}</style>'
         '<h1>校园代取安全检查</h1><p>' + " · ".join(f"{k} {v}" for k, v in counts.items()) +
-        '</p><table><thead><tr><th>规则</th><th>状态</th><th>证据</th><th>建议</th></tr></thead>'
+        '</p>' + source_html + '<table><thead><tr><th>规则</th><th>状态</th><th>证据</th><th>建议</th></tr></thead>'
         '<tbody>' + rows + '</tbody></table>' + coverage_html + comparison_html + '</html>', encoding="utf-8"
     )
     return counts

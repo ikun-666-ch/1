@@ -14,6 +14,29 @@ python security_audit/audit.py
 
 最后一步审计真实项目的 `compose.yaml` 与 `.env.example`。查看 `audit-output/audit.html` 或 `audit-output/audit.json`。工具不读取实际部署的 `.env`。
 
+## 在 Mac 上答辩
+
+在仓库根目录打开终端，用 Python 3.11 或更新版本启动：
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r security_audit/requirements.txt
+python -m security_audit.web_app
+```
+
+在 Safari 或 Chrome 打开终端显示的 `http://127.0.0.1:8765`。保留默认域名 `localhost`，选择「样例演示」并点「开始检查」。Java 和 MySQL 可保持关闭，业务检查使用进程内的合成响应，静态检查仍读取仓库中的配置示例。页面边检查边显示规则、证据和状态，结束后可下载 HTML 或 JSON。两份报告都标明数据来源。
+
+要检查自己的本机测试实例，先按下节准备 Java/MySQL，在启动检查台的同一终端设置测试会话环境变量，然后在页面选择「本机测试服务」。输入测试订单编号可验收订单隔离。默认 `localhost` 和 `127.0.0.1` 都指向 `http://127.0.0.1:8000`。如需自定义答辩域名或业务端口，可登记一个固定映射：
+
+```sh
+python -m security_audit.web_app --target campus.test=http://127.0.0.1:9000
+```
+
+此时在页面输入 `campus.test`。目标通过启动参数登记，绑定数字回环地址，无需修改 Mac 的 hosts。页面只访问登记后的本机服务，采用固定的只读检查；公网域名不在检查范围内。若检查台端口被占用，使用 `--port 8766` 并打开终端显示的新地址。
+
+答辩前可运行 `python -m unittest discover -s security_audit -v`，并先跑一次完整的样例演示。
+
 ## 用本地业务实例验收
 
 1. 按根 README 启动 Java 服务，连接独立测试数据库。测试实例可使用显式示例数据配置。
