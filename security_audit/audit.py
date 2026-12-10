@@ -13,6 +13,15 @@ import httpx
 import yaml
 
 
+REQUIRED_PERMISSION_RULES = (
+    "target-readiness",
+    "admin-anonymous",
+    "admin-ordinary-user",
+    "admin-positive-control",
+    "order-isolation",
+)
+
+
 @dataclass(frozen=True)
 class Finding:
     rule: str
@@ -206,11 +215,32 @@ def table_rows(rows):
                      for row in rows)
 
 
-def write_reports(output, findings, *, baseline=None):
+def permission_coverage(findings: list[Finding]) -> dict:
+    statuses = {finding.rule: finding.status for finding in findings}
+    checks = {rule: statuses.get(rule, "NOT_RUN") for rule in REQUIRED_PERMISSION_RULES}
+    if "FAIL" in checks.values():
+        status = "FAIL"
+    elif all(result == "PASS" for result in checks.values()):
+        status = "PASS"
+    else:
+        status = "INCOMPLETE"
+    return {"status": status, "checks": checks}
+
+
+def write_reports(output, findings, *, baseline=None, coverage=None):
     comparison = compare_reports(baseline, findings) if baseline is not None else None
     output.mkdir(parents=True, exist_ok=True)
     counts = {status: sum(f.status == status for f in findings) for status in ("PASS", "FAIL", "WARN", "SKIP")}
     report = {"summary": counts, "findings": [asdict(row) for row in findings]}
+    coverage_html = ""
+    if coverage is not None:
+        report["permission_coverage"] = coverage
+        checks = table_rows(coverage["checks"].items())
+        coverage_html = (
+            '<h2>权限验收</h2><p>' + escape(coverage["status"]) +
+            '</p><table><thead><tr><th>必查规则</th><th>状态</th></tr></thead>'
+            '<tbody>' + checks + '</tbody></table>'
+        )
     comparison_html = ""
     if comparison is not None:
         report["comparison"] = comparison
@@ -231,7 +261,7 @@ def write_reports(output, findings, *, baseline=None):
         'th,td{border:1px solid #bbb;text-align:left;padding:.5rem}</style>'
         '<h1>校园代取安全检查</h1><p>' + " · ".join(f"{k} {v}" for k, v in counts.items()) +
         '</p><table><thead><tr><th>规则</th><th>状态</th><th>证据</th><th>建议</th></tr></thead>'
-        '<tbody>' + rows + '</tbody></table>' + comparison_html + '</html>', encoding="utf-8"
+        '<tbody>' + rows + '</tbody></table>' + coverage_html + comparison_html + '</html>', encoding="utf-8"
     )
     return counts
 
@@ -244,6 +274,8 @@ def main(argv=None):
     parser.add_argument("--baseline", type=Path, help="Previous audit.json to compare")
     parser.add_argument("--url", help="Local HTTP(S) origin; omit for static configuration checks")
     parser.add_argument("--order-id", help="Existing synthetic order owned by the test owner")
+    parser.add_argument("--require-permissions", action="store_true",
+                        help="Require all permission acceptance checks to pass")
     args = parser.parse_args(argv)
     try:
         policy = yaml.safe_load(args.policy.read_text(encoding="utf-8"))
@@ -268,11 +300,18 @@ def main(argv=None):
             baseline = json.loads(args.baseline.read_text(encoding="utf-8"))
             if not isinstance(baseline, dict):
                 raise ValueError("基准报告必须为 JSON 对象")
-        counts = write_reports(args.output, findings, baseline=baseline)
+        coverage = permission_coverage(findings) if args.require_permissions else None
+        counts = write_reports(args.output, findings, baseline=baseline, coverage=coverage)
     except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError) as error:
         parser.error(str(error))
     print(" · ".join(f"{k} {v}" for k, v in counts.items()))
-    return int(counts["FAIL"] > 0)
+    if coverage is not None:
+        print(f"权限验收 {coverage['status']}")
+    if counts["FAIL"]:
+        return 1
+    if coverage is not None and coverage["status"] == "INCOMPLETE":
+        return 3
+    return 0
 
 
 if __name__ == "__main__":

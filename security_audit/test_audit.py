@@ -1,12 +1,15 @@
+from contextlib import redirect_stdout
+import io
 import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import httpx
 
 from security_audit.audit import (
-    Finding, compare_reports, deployment_checks, local_origin, online_checks, write_reports,
+    Finding, compare_reports, deployment_checks, local_origin, main, online_checks, write_reports,
 )
 
 
@@ -93,6 +96,30 @@ class AuditTests(unittest.TestCase):
             self.assertEqual(totals["FAIL"], 1)
             self.assertIn("&lt;script&gt;", (directory / "audit.html").read_text())
             self.assertTrue((directory / "audit.json").exists())
+
+    def test_permission_acceptance_exit_codes_and_reports(self):
+        scenarios = (
+            ({}, False, 0, "PASS", "PASS"),
+            ({"same_user": True}, False, 3, "INCOMPLETE", "SKIP"),
+            ({"leak": True, "same_user": True}, False, 1, "FAIL", "SKIP"),
+            ({}, True, 3, "INCOMPLETE", "NOT_RUN"),
+        )
+        for options, offline, code, status, order_status in scenarios:
+            with self.subTest(options=options, offline=offline), tempfile.TemporaryDirectory() as temp:
+                directory = Path(temp)
+                args = ["--require-permissions", "--output", temp]
+                if not offline:
+                    args += ["--url", "http://127.0.0.1:8000", "--order-id", "test-order"]
+                findings = [Finding(rule, result, "") for rule, result in self.scenario(**options).items()]
+                with patch("security_audit.audit.online_checks", return_value=findings) as online:
+                    with redirect_stdout(io.StringIO()):
+                        self.assertEqual(main(args), code)
+                    self.assertEqual(online.call_count, int(not offline))
+                report = json.loads((directory / "audit.json").read_text())
+                coverage = report["permission_coverage"]
+                self.assertEqual(coverage["status"], status)
+                self.assertEqual(coverage["checks"]["order-isolation"], order_status)
+                self.assertIn("权限验收", (directory / "audit.html").read_text())
 
     def test_baseline_comparison_keeps_missing_and_skipped_results_distinct(self):
         baseline = {"findings": [

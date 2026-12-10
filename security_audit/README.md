@@ -38,6 +38,19 @@ python security_audit/audit.py
 
 答辩可参考[仓库已有的本地 Java 联调报告](reports/2026-12-04-local/README.md)。该报告保留当时的测试范围、结果和使用的检查器版本。
 
+## 权限验收
+
+准备上述测试账号后，用测试库中的订单 ID 替换命令中的 `示例订单ID`：
+
+```sh
+python security_audit/audit.py --url http://127.0.0.1:8000 \
+  --order-id 示例订单ID --require-permissions --output audit-output/acceptance
+```
+
+此模式要求五项都通过，包括服务就绪、匿名访问管理员接口被拒绝、普通用户访问管理员接口被拒绝、管理员能读取统计、订单对其他用户隔离。JSON 的 `permission_coverage` 字段和 HTML 的权限验收表会显示每项状态，其中 `NOT_RUN` 表示当前报告没有记录该项检查。
+
+所有必查项通过且本次无 `FAIL` 时退出码为 0。有任一规则明确失败时返回 1，输入或配置错误返回 2，必查项证据不足且无明确失败时返回 3。证据不足时仍会生成两份报告。省略 `--require-permissions` 时沿用默认退出规则。
+
 ## 对比两次检查
 
 使用 `--baseline` 读取先前的 `audit.json`，并把本次结果写到另一个目录。以下命令演示如何将仅含静态检查的本次报告与历史报告比较：
