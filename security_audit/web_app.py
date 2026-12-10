@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 from tempfile import TemporaryDirectory
+from typing import Optional
 
 import httpx
 import yaml
@@ -29,25 +30,24 @@ ASSETS = {
 
 def demo_response(request: httpx.Request) -> httpx.Response:
     role = request.headers.get("authorization", "").removeprefix("Bearer ")
-    match request.url.path:
-        case "/health":
-            return httpx.Response(200, json={
-                "scope": "identity-and-orders-api", "status": "ok", "mock_login_enabled": True,
-            }, headers={"X-Content-Type-Options": "nosniff"})
-        case "/api/me" if role in {"admin", "owner", "other"}:
-            roles = ["user", "admin"] if role == "admin" else ["user"]
-            return httpx.Response(200, json={"id": role, "roles": roles})
-        case "/api/admin/stats":
-            if role == "admin":
-                return httpx.Response(200, json={"users": 3, "orders": {}})
-            return httpx.Response(403 if role else 401)
-        case "/api/customer/orders/demo-order":
-            return httpx.Response(200, json={"id": "demo-order"}) if role == "owner" else httpx.Response(404)
-        case _:
-            return httpx.Response(404)
+    path = request.url.path
+    if path == "/health":
+        return httpx.Response(200, json={
+            "scope": "identity-and-orders-api", "status": "ok", "mock_login_enabled": True,
+        }, headers={"X-Content-Type-Options": "nosniff"})
+    if path == "/api/me" and role in {"admin", "owner", "other"}:
+        roles = ["user", "admin"] if role == "admin" else ["user"]
+        return httpx.Response(200, json={"id": role, "roles": roles})
+    if path == "/api/admin/stats":
+        if role == "admin":
+            return httpx.Response(200, json={"users": 3, "orders": {}})
+        return httpx.Response(403 if role else 401)
+    if path == "/api/customer/orders/demo-order" and role == "owner":
+        return httpx.Response(200, json={"id": "demo-order"})
+    return httpx.Response(404)
 
 
-def target_origin(data: dict, targets: dict[str, str]) -> tuple[str, str | None, bool]:
+def target_origin(data: dict, targets: dict[str, str]) -> tuple[str, Optional[str], bool]:
     name = data.get("target")
     order = data.get("order") or None
     demo = data.get("demo")
@@ -60,7 +60,7 @@ def target_origin(data: dict, targets: dict[str, str]) -> tuple[str, str | None,
     return targets[name.strip().lower()], order, demo
 
 
-def scan(origin: str, order: str | None, demo: bool, policy: dict):
+def scan(origin: str, order: Optional[str], demo: bool, policy: dict):
     source = "演示样例（合成 HTTP 响应）" if demo else "本机测试服务"
     tokens = {role: os.environ[env] for role, env in policy["token_env"].items()
               if role in {"owner", "other", "admin"} and os.environ.get(env)}
@@ -120,7 +120,7 @@ class AuditServer(ThreadingHTTPServer):
 
 
 class AuditHandler(BaseHTTPRequestHandler):
-    def send_content(self, status: int, content_type: str, body: bytes | None = None):
+    def send_content(self, status: int, content_type: str, body: Optional[bytes] = None):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Cache-Control", "no-store")

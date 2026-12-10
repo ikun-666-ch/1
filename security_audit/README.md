@@ -16,7 +16,7 @@ python security_audit/audit.py
 
 ## 在 Mac 上答辩
 
-在仓库根目录打开终端，用 Python 3.11 或更新版本启动：
+在仓库根目录打开终端，用 Python 3.9 或更新版本启动：
 
 ```sh
 python3 -m venv .venv
