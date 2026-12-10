@@ -15,6 +15,8 @@ from security_audit.audit import (
     iter_deployment_checks, iter_online_checks, local_origin, permission_coverage, write_reports,
 )
 
+from security_audit.public_checks import inspect_public_domain, public_domain
+
 MODULE = Path(__file__).resolve().parent
 TARGET_NAME = re.compile(r"[a-z0-9][a-z0-9.-]{0,252}", re.ASCII)
 ORDER_ID = re.compile(r"[a-zA-Z0-9_-]{1,64}")
@@ -83,11 +85,25 @@ def scan(origin: str, order: str | None, demo: bool, policy: dict):
                 findings.append(finding)
                 yield {"type": "finding", "finding": asdict(finding)}
 
-    coverage = permission_coverage(findings)
+    yield report_event(findings, source, coverage=permission_coverage(findings))
+
+
+def public_scan(domain: str):
+    source = f"线上 HTTPS 首页（{domain}）"
+    yield {"type": "start", "source": source}
+    yield {"type": "stage", "stage": "公网 DNS、TLS 与首页响应头"}
+    findings = []
+    for finding in inspect_public_domain(domain):
+        findings.append(finding)
+        yield {"type": "finding", "finding": asdict(finding)}
+    yield report_event(findings, source)
+
+
+def report_event(findings, source: str, *, coverage=None):
     with TemporaryDirectory() as directory:
         output = Path(directory)
         summary = write_reports(output, findings, coverage=coverage, source=source)
-        yield {
+        return {
             "type": "done", "summary": summary, "coverage": coverage,
             "json": (output / "audit.json").read_text(encoding="utf-8"),
             "html": (output / "audit.html").read_text(encoding="utf-8"),
@@ -149,13 +165,17 @@ class AuditHandler(BaseHTTPRequestHandler):
                 raise ValueError("检查参数格式有误。") from None
             if not isinstance(data, dict):
                 raise ValueError("检查参数格式有误。")
-            origin, order, demo = target_origin(data, self.server.targets)
+            if data.get("mode") == "public":
+                events = public_scan(public_domain(data.get("target")))
+            else:
+                origin, order, demo = target_origin(data, self.server.targets)
+                events = scan(origin, order, demo, self.server.policy)
         except ValueError as error:
             self.error_json(400, str(error))
             return
         try:
             self.send_content(200, "application/x-ndjson; charset=utf-8")
-            for event in scan(origin, order, demo, self.server.policy):
+            for event in events:
                 self.write_event(event)
         except (BrokenPipeError, ConnectionResetError):
             return

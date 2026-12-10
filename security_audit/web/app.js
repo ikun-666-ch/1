@@ -3,7 +3,10 @@
 const form = document.querySelector("#check-form");
 const mode = document.querySelector("#mode");
 const order = document.querySelector("#order");
-const modeHint = document.querySelector("#mode-hint");
+const target = document.querySelector("#target");
+const targetLabel = document.querySelector("#target-label");
+const targetHint = document.querySelector("#target-hint");
+const orderField = document.querySelector("#order-field");
 const progress = document.querySelector("#progress");
 const findings = document.querySelector("#findings");
 const source = document.querySelector("#source");
@@ -13,6 +16,12 @@ const start = document.querySelector("#start");
 const downloads = document.querySelector("#downloads");
 const metrics = new Map(Array.from(document.querySelectorAll("[data-count]"), (node) => [node.dataset.count, node]));
 const ruleNames = {
+    "public-dns": "公网 DNS 解析",
+    "public-tls": "HTTPS 证书",
+    "public-homepage": "HTTPS 首页响应",
+    "public-hsts": "HSTS",
+    "public-csp": "内容安全策略（CSP）",
+    "public-nosniff": "nosniff 响应头",
     "mysql-ports": "MySQL 宿主机端口映射",
     "redis-ports": "Redis 宿主机端口映射",
     "example-passwords": "示例密码配置",
@@ -28,12 +37,21 @@ const ruleNames = {
 };
 let reportUrls = [];
 
+let previousMode;
+
 function updateMode() {
-    const demo = mode.value === "demo";
-    order.disabled = demo;
-    modeHint.textContent = demo
-        ? "使用合成 HTTP 响应，无需启动 Java / MySQL。"
-        : "使用本机 Java 服务。测试会话从 Python 服务的环境变量读取。";
+    const isPublic = mode.value === "public";
+    const isLocal = mode.value === "local";
+    if (previousMode && (previousMode === "public") !== isPublic) target.value = isPublic ? "" : "localhost";
+    previousMode = mode.value;
+    targetLabel.textContent = isPublic ? "线上域名" : "本机测试域名";
+    target.placeholder = isPublic ? "例如 eurasia.help" : "localhost";
+    order.disabled = orderField.hidden = !isLocal;
+    targetHint.textContent = {
+        public: "输入你可检查的域名，无需填写协议、端口或路径。",
+        local: "填写已登记的本机测试域名。测试会话由 Python 服务读取。",
+        demo: "使用合成 HTTP 响应，无需启动 Java / MySQL。",
+    }[mode.value];
 }
 
 function appendFinding(finding) {
@@ -67,7 +85,7 @@ function setDownload(id, content, type, file) {
     link.download = file;
 }
 
-function showEvent(event, demo) {
+function showEvent(event, mode) {
     switch (event.type) {
         case "start":
             source.textContent = "数据来源：" + event.source;
@@ -81,9 +99,9 @@ function showEvent(event, demo) {
             break;
         case "done": {
             const statuses = {PASS: "通过", FAIL: "失败", INCOMPLETE: "证据不足"};
-            progress.textContent = "本机权限验收：" + statuses[event.coverage.status];
-            if (demo) progress.textContent = "样例权限验收：" + statuses[event.coverage.status];
-            const prefix = demo ? "campus-audit-demo" : "campus-audit";
+            const label = mode === "demo" ? "样例权限验收：" : "本机权限验收：";
+            progress.textContent = event.coverage ? label + statuses[event.coverage.status] : "线上检查完成";
+            const prefix = {demo: "campus-audit-demo", public: "campus-audit-public", local: "campus-audit"}[mode];
             setDownload("#download-html", event.html, "text/html;charset=utf-8", prefix + ".html");
             setDownload("#download-json", event.json, "application/json", prefix + ".json");
             downloads.hidden = false;
@@ -100,7 +118,8 @@ updateMode();
 form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const payload = {
-        target: form.elements.target.value,
+        target: target.value,
+        mode: mode.value,
         order: order.disabled ? "" : order.value.trim(),
         demo: mode.value === "demo",
     };
@@ -131,7 +150,7 @@ form.addEventListener("submit", async (event) => {
                 buffer = lines.pop();
                 for (const line of lines) {
                     const result = JSON.parse(line);
-                    showEvent(result, payload.demo);
+                    showEvent(result, payload.mode);
                     doneEvent = doneEvent || result.type === "done";
                 }
             }

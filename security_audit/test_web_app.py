@@ -4,6 +4,7 @@ from threading import Thread
 import unittest
 from unittest.mock import patch
 
+from security_audit.audit import Finding
 from security_audit.web_app import AuditServer
 
 
@@ -43,6 +44,18 @@ class WebAuditTests(unittest.TestCase):
         self.assertEqual(report["summary"], {"PASS": 9, "FAIL": 0, "WARN": 0, "SKIP": 3})
         self.assertIn("合成 HTTP 响应", report["source"])
         self.assertIn("合成 HTTP 响应", result["html"])
+
+    def test_public_mode_uses_public_checks_and_downloads(self):
+        with patch("security_audit.web_app.inspect_public_domain",
+                   return_value=iter([Finding("public-dns", "PASS", "公网 DNS 已解析")])) as check:
+            status, body = self.post({"target": "EXAMPLE.COM.", "mode": "public"})
+        self.assertEqual(status, 200)
+        check.assert_called_once_with("example.com")
+        events = [json.loads(line) for line in body.splitlines()]
+        report = json.loads(events[-1]["json"])
+        self.assertEqual(report["source"], "线上 HTTPS 首页（example.com）")
+        self.assertNotIn("permission_coverage", report)
+        self.assertIn("公网 DNS 已解析", events[-1]["html"])
 
     def test_rejects_unregistered_targets_and_cross_origin_requests_before_scan(self):
         with patch("security_audit.web_app.scan") as scan:

@@ -11,23 +11,25 @@
   <main>
     <header class="heading">
       <h1>校园代取安全检查台</h1>
-      <p>逐项验证部署配置、管理员权限和订单隔离。</p>
+      <p>逐项检查线上域名的 DNS、HTTPS 证书和首页安全响应头。</p>
     </header>
     <div class="layout">
       <section class="panel settings" aria-labelledby="target-heading">
         <h2 id="target-heading">检查目标</h2>
         <form id="check-form">
-          <label for="target">本机测试域名</label>
-          <input id="target" name="target" value="localhost" required maxlength="253" autocomplete="off" spellcheck="false" aria-describedby="target-hint">
-          <p class="hint" id="target-hint">默认 localhost。可通过启动参数登记其他本机测试域名。</p>
-          <label for="order">测试订单编号</label>
-          <input id="order" name="order" placeholder="可留空" pattern="[a-zA-Z0-9_\-]{1,64}" maxlength="64" autocomplete="off" spellcheck="false">
           <label for="mode">检查模式</label>
           <select id="mode" name="mode">
-            <option value="demo">样例演示</option>
+            <option value="public">线上域名</option>
             <option value="local">本机测试服务</option>
+            <option value="demo">样例演示</option>
           </select>
-          <p class="hint" id="mode-hint">使用合成 HTTP 响应，无需启动 Java / MySQL。</p>
+          <label for="target" id="target-label">线上域名</label>
+          <input id="target" name="target" placeholder="例如 eurasia.help" required maxlength="253" autocomplete="off" spellcheck="false" aria-describedby="target-hint">
+          <p class="hint" id="target-hint">输入你可检查的域名，无需填写协议、端口或路径。</p>
+          <div id="order-field" hidden>
+            <label for="order">测试订单编号</label>
+            <input id="order" name="order" placeholder="可留空" pattern="[a-zA-Z0-9_\-]{1,64}" maxlength="64" autocomplete="off" spellcheck="false" disabled>
+          </div>
           <button type="submit" id="start">开始检查</button>
         </form>
       </section>
