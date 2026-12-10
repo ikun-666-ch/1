@@ -6,7 +6,9 @@ import json
 import os
 from pathlib import Path
 import re
+import sqlite3
 from tempfile import TemporaryDirectory
+import time
 from typing import Optional
 
 import httpx
@@ -16,6 +18,7 @@ from security_audit.audit import (
     iter_deployment_checks, iter_online_checks, local_origin, permission_coverage, write_reports,
 )
 
+from security_audit.history import History, scan_record, SOURCE_PREFIX
 from security_audit.public_checks import inspect_public_domain, public_domain
 
 MODULE = Path(__file__).resolve().parent
@@ -89,14 +92,32 @@ def scan(origin: str, order: Optional[str], demo: bool, policy: dict):
 
 
 def public_scan(domain: str):
-    source = f"线上 HTTPS 首页（{domain}）"
+    source = f"{SOURCE_PREFIX}{domain}）"
+    checked_at = time.time_ns() // 1_000_000
     yield {"type": "start", "source": source}
     yield {"type": "stage", "stage": "公网 DNS、TLS 与首页响应头"}
     findings = []
     for finding in inspect_public_domain(domain):
         findings.append(finding)
         yield {"type": "finding", "finding": asdict(finding)}
-    yield report_event(findings, source)
+    record = scan_record(domain, [asdict(finding) for finding in findings], checked_at)
+    yield {"type": "stage", "stage": "保存检查历史"}
+    try:
+        history = History()
+        history.enqueue(record)
+    except (OSError, sqlite3.Error):
+        history_status = "unsaved"
+    else:
+        try:
+            _, history_status = history.sync()
+        except (OSError, ValueError, sqlite3.Error):
+            history_status = "pending"
+    result = report_event(findings, source)
+    report = json.loads(result["json"])
+    report.update(scan_id=record["scan_id"], checked_at_ms=checked_at)
+    result["json"] = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
+    result["history"] = history_status
+    yield result
 
 
 def report_event(findings, source: str, *, coverage=None):

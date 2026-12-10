@@ -76,4 +76,23 @@ class IdentityMysqlTest {
     @Test void listMasksIdentityAndCapabilitiesAreHonest(){var admin=login(ADMIN);var item=apply(login("student-login-0001"),"00000000000001").body;var list=call("GET","/api/admin/courier-applications",admin,null).body;var row=(Map<?,?>)((List<?>)list.get("items")).getFirst();assertEquals("0000******0001",row.get("student_id_masked"));assertFalse(row.containsKey("student_id"));assertFalse(row.containsKey("evidence_reference"));assertEquals("00000000000001",call("GET","/api/admin/courier-applications/"+item.get("id"),admin,null).body.get("student_id"));var caps=call("GET","/api/admin/capabilities",admin,null).body;assertEquals(false,((Map<?,?>)caps.get("privacy_numbers")).get("enabled"));assertEquals(false,((Map<?,?>)caps.get("cache")).get("authorization_cached"));assertEquals("MySQL 8.4",((Map<?,?>)caps.get("stack")).get("database"));}
     @Test void healthReportsActualProxiedServiceReadinessAndLoginMode(){var health=call("GET","/health",null,null);assertEquals(200,health.status,health.body.toString());assertEquals("ok",health.body.get("status"));assertEquals(true,health.body.get("mock_login_enabled"));assertEquals("example",health.body.get("data_mode"));}
 
+    @Test void auditScansRequireAdminAndRetryWithoutDuplicateRows() {
+        var findings = List.of("dns", "tls", "homepage", "hsts", "csp", "nosniff").stream()
+            .map(rule -> Map.of("rule", "public-" + rule, "status", "SKIP", "evidence", "测试证据"))
+            .toList();
+        String path = "/api/admin/security-audit/scans";
+        String id = UUID.randomUUID().toString().replace("-", "");
+        var body = Map.of("scan_id", id, "domain", "example.com", "checked_at_ms", 1000, "findings", findings);
+        assertEquals(401, call("POST", path, null, body).status);
+        assertEquals(403, call("POST", path, login("student-audit-test"), body).status);
+        String admin = login(ADMIN);
+        var saved = call("POST", path, admin, body);
+        assertEquals(200, saved.status, saved.body.toString());
+        assertEquals(id, saved.body.get("scan_id"));
+        assertEquals(200, call("POST", path, admin, body).status);
+        assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM security_audit_scans WHERE scan_id=?", Integer.class, id));
+        assertEquals("example.com", db.queryForObject("SELECT domain FROM security_audit_scans WHERE scan_id=?", String.class, id));
+        assertEquals(6, db.queryForObject("SELECT JSON_LENGTH(findings) FROM security_audit_scans WHERE scan_id=?", Integer.class, id));
+    }
+
 }

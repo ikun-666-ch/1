@@ -105,6 +105,13 @@ function showEvent(event, mode) {
             setDownload("#download-html", event.html, "text/html;charset=utf-8", prefix + ".html");
             setDownload("#download-json", event.json, "application/json", prefix + ".json");
             downloads.hidden = false;
+            const historyStatus = {
+                synced: "已保存到服务器数据库。",
+                unconfigured: "已存在本机，配置服务器后可补传。",
+                pending: "已存在本机，服务器同步待重试。",
+                unsaved: "历史未写入，请下载 JSON 备份。",
+            };
+            if (event.history) source.textContent += " " + historyStatus[event.history];
             break;
         }
         case "error":

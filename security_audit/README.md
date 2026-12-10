@@ -41,6 +41,29 @@ python -m security_audit.web_app --target campus.test=http://127.0.0.1:9000
 
 答辩前可运行 `python -m unittest discover -s security_audit -v`，并先跑一次完整的样例演示。
 
+## 线上域名检查历史
+
+部署本版本 Java 后端并重启后，Flyway 的 `V12__security_audit_scans.sql` 会在现有 MySQL 创建 `security_audit_scans`。该表保存每次线上域名检查的域名、检查时间、六项结果和上传管理员。重复检查同一个域名会新增一条记录，重试同一条记录不会重复入库。
+
+在 Mac 上的同一终端设置后端地址和该后端签发的管理员 Bearer 会话，再启动检查台：
+
+```zsh
+export AUDIT_SERVER_URL='https://eurasia.help'
+read -rs 'AUDIT_HISTORY_TOKEN?管理员会话令牌：'
+export AUDIT_HISTORY_TOKEN
+./.venv/bin/python -m security_audit.web_app --port 0
+```
+
+Python 通过后端的 `POST /api/admin/security-audit/scans` 同步，不需要在 Mac 上填写 MySQL 密码。完成的线上域名检查先保存到 `~/.campus-audit/history.sqlite3`，服务器未配置、会话失效或网络中断时也保留。配置恢复后，新一轮检查会补传待同步记录，也可单独执行 `./.venv/bin/python -m security_audit.history`。
+
+以前下载的线上检查 JSON 可以补录：
+
+```sh
+./.venv/bin/python -m security_audit.history --import ~/Downloads/campus-audit-public.json
+```
+
+可以在 `--import` 后列出多个文件。旧报告没有检查时间时，该字段留空，服务器另记入库时间。内容完全相同的旧报告只导入一次。样例和本地服务报告不进入该表。
+
 ## 用本地业务实例验收
 
 1. 按根 README 启动 Java 服务，连接独立测试数据库。测试实例可使用显式示例数据配置。

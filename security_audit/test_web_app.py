@@ -1,10 +1,13 @@
 import http.client
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from threading import Thread
 import unittest
 from unittest.mock import patch
 
 from security_audit.audit import Finding
+from security_audit.history import History, RULES
 from security_audit.web_app import AuditServer
 
 
@@ -46,16 +49,22 @@ class WebAuditTests(unittest.TestCase):
         self.assertIn("合成 HTTP 响应", result["html"])
 
     def test_public_mode_uses_public_checks_and_downloads(self):
-        with patch("security_audit.web_app.inspect_public_domain",
-                   return_value=iter([Finding("public-dns", "PASS", "公网 DNS 已解析")])) as check:
-            status, body = self.post({"target": "EXAMPLE.COM.", "mode": "public"})
+        results = [Finding(rule, "PASS", "公网规则已检查") for rule in sorted(RULES)]
+        with TemporaryDirectory() as directory:
+            history_path = Path(directory) / "history.sqlite3"
+            with patch.dict("os.environ", {"AUDIT_HISTORY_PATH": str(history_path), "AUDIT_SERVER_URL": ""}):
+                with patch("security_audit.web_app.inspect_public_domain", return_value=iter(results)) as check:
+                    status, body = self.post({"target": "EXAMPLE.COM.", "mode": "public"})
+                self.assertEqual(len(History().pending()), 1)
         self.assertEqual(status, 200)
         check.assert_called_once_with("example.com")
         events = [json.loads(line) for line in body.splitlines()]
         report = json.loads(events[-1]["json"])
         self.assertEqual(report["source"], "线上 HTTPS 首页（example.com）")
         self.assertNotIn("permission_coverage", report)
-        self.assertIn("公网 DNS 已解析", events[-1]["html"])
+        self.assertIn("公网规则已检查", events[-1]["html"])
+        self.assertEqual(events[-1]["history"], "unconfigured")
+        self.assertEqual(len(report["scan_id"]), 32)
 
     def test_rejects_unregistered_targets_and_cross_origin_requests_before_scan(self):
         with patch("security_audit.web_app.scan") as scan:
