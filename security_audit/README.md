@@ -64,6 +64,12 @@ Python 通过后端的 `POST /api/admin/security-audit/scans` 同步，不需要
 
 可以在 `--import` 后列出多个文件。旧报告没有检查时间时，该字段留空，服务器另记入库时间。内容完全相同的旧报告只导入一次。样例和本地服务报告不进入该表。
 
+### 公网查看历史
+
+新版后端提供 `/cheak`。在运行 Java 后端的服务环境配置 `AUDIT_HISTORY_PASSCODE` 并重启。使用 Compose 时将该配置加入服务器上的 `.env`，再重新构建并启动后端服务。站点的 HTTPS 反向代理须将 `/cheak`、`/cheak/history`、`/audit-viewer.js`、`/audit-viewer.css` 转发给同一个 Java 后端。
+
+页面提交口令后分页读取 MySQL 记录，关闭页面需重新输入口令。历史接口仅用于查询，检查和同步仍通过 Mac 上的 Python 工具完成。未设置口令时，服务不会返回历史。口令校验失败达到 10 次后，后端在当前一分钟窗口内暂停校验。
+
 ## 用本地业务实例验收
 
 1. 按根 README 启动 Java 服务，连接独立测试数据库。测试实例可使用显式示例数据配置。

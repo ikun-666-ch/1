@@ -22,11 +22,13 @@ import static org.junit.jupiter.api.Assertions.*;
 @EnabledIfEnvironmentVariable(named="MYSQL_TEST_URL",matches=".+")
 class IdentityMysqlTest {
     static final String ADMIN="test-admin-bootstrap-only-0001";
+    static final String HISTORY_PASSCODE="history-viewer-test-only";
     @DynamicPropertySource static void config(DynamicPropertyRegistry p){
         p.add("spring.datasource.url",()->System.getenv("MYSQL_TEST_URL"));
         p.add("spring.datasource.username",()->System.getenv("MYSQL_TEST_USER"));
         p.add("spring.datasource.password",()->System.getenv("MYSQL_TEST_PASSWORD"));
         p.add("app.dataset",()->"example");p.add("app.allow-example-data",()->true);
+        p.add("AUDIT_HISTORY_PASSCODE",()->HISTORY_PASSCODE);
         p.add("app.mock-login-enabled",()->true);p.add("app.admin-bootstrap-code",()->ADMIN);
         p.add("app.cache-backend",()->System.getenv().getOrDefault("CACHE_TEST_BACKEND","memory"));
         p.add("spring.data.redis.url",()->System.getenv().getOrDefault("REDIS_TEST_URL","redis://127.0.0.1:6379/0"));
@@ -70,6 +72,11 @@ class IdentityMysqlTest {
             assertEquals(200,response.statusCode());
             assertTrue(response.body().contains(page.getValue()));
         }
+        var historyPage = http.send(HttpRequest.newBuilder(
+            URI.create("http://127.0.0.1:" + port + "/cheak")).build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, historyPage.statusCode());
+        assertTrue(historyPage.body().contains("线上检查历史"));
+        assertFalse(historyPage.body().contains(HISTORY_PASSCODE));
         assertEquals(200,call("GET","/v3/api-docs",null,null).status);
     }
     @Test void strictReviewTypesAndPaging(){var admin=login(ADMIN);var item=apply(login("student-login-0001"),"00000000000001").body;String path="/api/admin/courier-applications/"+item.get("id")+"/review";assertEquals(422,call("POST",path,admin,Map.of("decision","approved","expected_version",1,"campus_student_verified","true")).status);assertEquals(422,call("POST",path,admin,Map.of("decision","approved","expected_version",1.5,"campus_student_verified",true)).status);assertEquals(422,call("GET","/api/admin/courier-applications?limit=0",admin,null).status);}
@@ -93,6 +100,20 @@ class IdentityMysqlTest {
         assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM security_audit_scans WHERE scan_id=?", Integer.class, id));
         assertEquals("example.com", db.queryForObject("SELECT domain FROM security_audit_scans WHERE scan_id=?", String.class, id));
         assertEquals(6, db.queryForObject("SELECT JSON_LENGTH(findings) FROM security_audit_scans WHERE scan_id=?", Integer.class, id));
+        String readPath = "/cheak/history";
+        assertEquals(405, call("GET", readPath, null, null).status);
+        assertEquals(403, call("POST", readPath, null, Map.of("passcode", "wrong")).status);
+        var read = call("POST", readPath, null, Map.of("passcode", HISTORY_PASSCODE));
+        assertEquals(200, read.status, read.body.toString());
+        var first = (Map<?, ?>) ((List<?>) read.body.get("items")).getFirst();
+        assertEquals("example.com", first.get("domain"));
+        assertEquals(1000, first.get("checked_at_ms"));
+        assertEquals(6, ((List<?>) first.get("findings")).size());
+        assertFalse(first.containsKey("uploader_id"));
+        for (int attempt = 1; attempt < 10; attempt++) {
+            assertEquals(403, call("POST", readPath, null, Map.of("passcode", "wrong")).status);
+        }
+        assertEquals(429, call("POST", readPath, null, Map.of("passcode", "wrong")).status);
     }
 
 }

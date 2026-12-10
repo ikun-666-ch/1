@@ -13,7 +13,9 @@ class WebPages implements WebMvcConfigurer {
         registry.addViewController("/admin").setViewName("forward:/index.html");
         registry.addViewController("/rider").setViewName("forward:/rider.html");
 
-        for (String path : new String[] {"/admin", "/rider"}) {
+        registry.addViewController("/cheak").setViewName("forward:/audit-viewer.html");
+
+        for (String path : new String[] {"/admin", "/rider", "/cheak"}) {
             registry.addRedirectViewController(path + "/", path)
                 .setStatusCode(HttpStatus.PERMANENT_REDIRECT)
                 .setKeepQueryParams(true);

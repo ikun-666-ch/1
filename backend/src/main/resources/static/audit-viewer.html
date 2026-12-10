@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>python安全检查台 · 检查历史</title>
+  <link rel="stylesheet" href="/audit-viewer.css">
+  <script src="/audit-viewer.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p>python安全检查台</p>
+      <h1>线上检查历史</h1>
+    </header>
+    <section class="panel" aria-labelledby="history-heading">
+      <h2 id="history-heading">查看数据库记录</h2>
+      <form id="unlock">
+        <label for="passcode">查看口令</label>
+        <div class="actions">
+          <input id="passcode" type="password" required maxlength="128" autocomplete="off">
+          <button type="submit" id="submit">查看记录</button>
+        </div>
+      </form>
+      <p id="status" role="status"></p>
+      <div id="history" hidden>
+        <div class="toolbar">
+          <button type="button" id="previous">上一页</button>
+          <span id="page"></span>
+          <button type="button" id="next">下一页</button>
+          <button type="button" id="close">锁定</button>
+        </div>
+        <div id="entries"></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
