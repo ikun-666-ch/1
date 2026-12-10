@@ -16,11 +16,13 @@
     </header>
     <section class="panel" aria-labelledby="history-heading">
       <h2 id="history-heading">查看数据库记录</h2>
-      <form id="unlock">
+      <button type="button" id="open-history">查看站点记录</button>
+      <form id="unlock" hidden>
         <label for="passcode">查看口令</label>
         <div class="actions">
           <input id="passcode" type="password" required maxlength="128" autocomplete="off">
-          <button type="submit" id="submit">查看记录</button>
+          <button type="submit" id="submit">验证口令</button>
+          <button type="button" id="cancel">取消</button>
         </div>
       </form>
       <p id="status" role="status"></p>

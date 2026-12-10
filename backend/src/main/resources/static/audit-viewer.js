@@ -1,6 +1,8 @@
 "use strict";
 
 const form = document.querySelector("#unlock");
+const openButton = document.querySelector("#open-history");
+const cancelButton = document.querySelector("#cancel");
 const field = document.querySelector("#passcode");
 const status = document.querySelector("#status");
 const historyPanel = document.querySelector("#history");
@@ -26,9 +28,11 @@ function lock(message = "", isError = false) {
     more = false;
     entries.replaceChildren();
     historyPanel.hidden = true;
-    form.hidden = false;
+    openButton.hidden = isError;
+    form.hidden = !isError;
     status.textContent = message;
     status.classList.toggle("error", isError);
+    if (isError) field.focus();
 }
 
 function row(entry) {
@@ -52,7 +56,7 @@ function row(entry) {
 }
 
 async function load(position) {
-    submit.disabled = prev.disabled = next.disabled = lockButton.disabled = true;
+    submit.disabled = prev.disabled = next.disabled = lockButton.disabled = cancelButton.disabled = true;
     status.classList.remove("error");
     status.textContent = "正在读取历史记录";
     try {
@@ -79,12 +83,17 @@ async function load(position) {
     } catch {
         lock("连接失败，请稍后再试", true);
     } finally {
-        submit.disabled = lockButton.disabled = false;
+        submit.disabled = lockButton.disabled = cancelButton.disabled = false;
         prev.disabled = offset === 0;
         next.disabled = !more;
     }
 }
 
+openButton.addEventListener("click", () => {
+    openButton.hidden = true;
+    form.hidden = false;
+    field.focus();
+});
 form.addEventListener("submit", (event) => {
     event.preventDefault();
     passcode = field.value;
@@ -92,4 +101,9 @@ form.addEventListener("submit", (event) => {
 });
 prev.addEventListener("click", () => load(offset - pageSize));
 next.addEventListener("click", () => load(offset + pageSize));
-lockButton.addEventListener("click", () => { lock(); field.focus(); });
+function returnToEntrance() {
+    lock();
+    openButton.focus();
+}
+cancelButton.addEventListener("click", returnToEntrance);
+lockButton.addEventListener("click", returnToEntrance);
