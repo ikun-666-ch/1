@@ -15,7 +15,11 @@ public class ApiException extends RuntimeException {
         @ExceptionHandler(ApiException.class) ResponseEntity<?> api(ApiException e) {
             return ResponseEntity.status(e.status).body(Map.of("detail",e.getMessage()));
         }
-        @ExceptionHandler({MethodArgumentNotValidException.class,HttpMessageNotReadableException.class,jakarta.validation.ConstraintViolationException.class,org.springframework.web.method.annotation.HandlerMethodValidationException.class,org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class})
+        @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+        ResponseEntity<?> uploadTooLarge() {
+            return ResponseEntity.status(413).body(Map.of("detail","文件超过上传大小限制"));
+        }
+        @ExceptionHandler({org.springframework.web.multipart.support.MissingServletRequestPartException.class,MethodArgumentNotValidException.class,HttpMessageNotReadableException.class,jakarta.validation.ConstraintViolationException.class,org.springframework.web.method.annotation.HandlerMethodValidationException.class,org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class})
         ResponseEntity<?> validation(Exception e,HttpServletRequest request) {
             String path=request.getRequestURI();
             String detail=(path.startsWith("/api/auth/phone/")||path.startsWith("/api/profile/phone"))
