@@ -22,3 +22,9 @@ xcuserdata/
 
 # Local defensive audit reports
 /audit-output/
+
+# Personal IDE workspace and local runtime logs
+.idea/
+.vscode/
+*.iml
+*.log
