@@ -34,6 +34,7 @@ class OrdersMysqlTest {
     @LocalServerPort int port;
     @Autowired JdbcTemplate db;
     @Autowired cn.qinghe.campus.business.DispatchService dispatchService;
+    @Autowired cn.qinghe.campus.business.CustomerOrderMapper customerOrderMapper;
     @Autowired ObjectMapper mapper;
     final HttpClient http=HttpClient.newHttpClient();
     record Result(int status,Map<String,Object> body) {}
@@ -186,7 +187,7 @@ class OrdersMysqlTest {
         var a=courier("rider-login-0001","00000000000001");var b=courier("rider-login-0002","00000000000002");gps(a,"P1",1);gps(b,"P1",1);online(a,true);String customer=login("customer-login-0001"),id=paid(customer);
         online(b,true);online(a,false);assertEquals(uid(b),order(customer,id).get("courier_id"));
         var route=call("GET","/api/couriers/me/route",b,null);assertEquals(200,route.status,route.body.toString());assertEquals(2,((List<?>)route.body.get("stops")).size());
-        var fresh=new cn.qinghe.campus.business.DispatchService(db,dataset,wallet,false);
+        var fresh=new cn.qinghe.campus.business.DispatchService(db,dataset,wallet,customerOrderMapper,false);
         var restored=fresh.route(new cn.qinghe.campus.api.Security.Principal(uid(b),"user",""),uid(b),"wgs84");assertEquals(route.body.get("stops"),mapper.convertValue(restored.get("stops"),List.class));
         var gcj=call("GET","/api/couriers/me/route?coordinate_system=gcj02",b,null);assertEquals("GCJ-02",gcj.body.get("coordinate_system"));assertNotEquals(route.body.get("coordinates"),gcj.body.get("coordinates"));
         assertEquals(200,action(b,id,"pickup").status);assertEquals(409,call("POST","/api/couriers/me/availability",b,Map.of("online",false)).status);assertEquals(uid(b),order(customer,id).get("courier_id"));
@@ -404,6 +405,36 @@ class OrdersMysqlTest {
         var counts=(Map<?,?>)call("GET","/api/customer/summary",customer,null).body.get("counts");assertEquals(2,((Number)counts.get("total")).intValue());assertEquals(1,((Number)counts.get("unpaid")).intValue());
         assertEquals(422,call("GET","/api/customer/orders?filter=unknown",customer,null).status);assertEquals(422,call("GET","/api/customer/orders?limit=0",customer,null).status);
     }
+    @Test void customerOrderPagingPreservesOwnershipAndPublicFields() {
+        var customer = login("customer-paging-0001");
+        var other = login("customer-paging-0002");
+        String first = paid(customer), second = paid(customer);
+        String otherId = paid(other);
+        // Deliberate timestamps make the ordering assertion independent of clock resolution.
+        db.update("UPDATE delivery_orders SET created_at=? WHERE id=?", 1000, first);
+        db.update("UPDATE delivery_orders SET created_at=? WHERE id=?", 2000, second);
+        var top = call("GET", "/api/customer/orders?limit=1", customer, null);
+        var tail = call("GET", "/api/customer/orders?limit=1&offset=1", customer, null);
+        assertEquals(200, top.status, top.body.toString());
+        assertEquals(200, tail.status, tail.body.toString());
+        assertEquals(2, ((Number) top.body.get("total")).intValue());
+        var item = (Map<?, ?>) ((List<?>) top.body.get("items")).getFirst();
+        assertEquals(second, item.get("id"));
+        assertEquals(first, ((Map<?, ?>) ((List<?>) tail.body.get("items")).getFirst()).get("id"));
+        assertEquals(Set.of("id","pickup_name","delivery_name","amount","distance_m","status",
+                             "payment_status","created_at","version","reviewed"), item.keySet());
+        assertEquals(false, item.get("reviewed"));
+        assertFalse(top.body.toString().contains(otherId));
+        var contract = call("GET", "/v3/api-docs", null, null);
+        assertEquals(200, contract.status, contract.body.toString());
+        var paths = (Map<?, ?>) contract.body.get("paths");
+        for (String path : List.of("/api/customer/orders", "/api/customer/orders/{id}/mock-pay",
+                                   "/api/couriers/me/offers/{id}/claim", "/api/orders/{id}/pickup",
+                                   "/api/orders/{id}/deliver", "/api/customer/orders/{id}/confirm")) {
+            assertTrue(paths.containsKey(path), path);
+        }
+    }
+
     @Test void customerTrackingDoesNotExposeOtherTasksOrPostDeliveryGps(){
         var rider=courier("rider-login-0001","00000000000001");gps(rider,"P1",1);online(rider,true);
         var a=login("customer-login-0001");var b=login("customer-login-0002");String id=paid(a),other=paid(b);

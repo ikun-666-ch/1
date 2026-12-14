@@ -2,6 +2,7 @@ package cn.qinghe.campus;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,6 +44,11 @@ class FileStorageMysqlTest {
     @Autowired ObjectMapper json;
     @Autowired JdbcTemplate db;
     private final HttpClient http = HttpClient.newHttpClient();
+    private String uploadedId;
+
+    @AfterEach void removeFileFixture() {
+        if (uploadedId != null) db.update("DELETE FROM stored_files WHERE id=?", uploadedId);
+    }
 
     private HttpRequest.Builder request(String path, String token) {
         var builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path));
@@ -78,6 +84,7 @@ class FileStorageMysqlTest {
         var data = result(request("/api/files", owner).header("Content-Type", "multipart/form-data; boundary=test")
             .POST(HttpRequest.BodyPublishers.ofString(payload)), 201).path("data");
         var id = data.path("id").asText();
+        uploadedId = id;
         assertEquals("example.txt", data.path("name").asText());
         assertFalse(data.has("object_key"));
         assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM stored_files WHERE id=?", Integer.class, id));
