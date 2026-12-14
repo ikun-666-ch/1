@@ -16,7 +16,7 @@
 
 动态路径规划基于本地步行路网，支持先取后送、容量约束和多单插入。真实校园地图与合成实验分开保存，实验报告、设计图和历史联调记录分别见[仿真结果](docs/experiments.md)、[规划设计](docs/planning.md)和[验证记录](docs/validation.md)。
 
-基础环境、MinIO 与跨域配置见[配置说明](docs/foundation.md)，日常开发和合并流程见[协作规范](CONTRIBUTING.md)。
+基础环境、MinIO 与跨域配置见[配置说明](docs/foundation.md)，日常开发和合并流程见[协作规范](CONTRIBUTING.md)，主流程接口见[订单 Swagger 联调](docs/day2-orders.md)。
 
 ## 环境与构建
 

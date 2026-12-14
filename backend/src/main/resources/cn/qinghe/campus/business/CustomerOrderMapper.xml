@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.qinghe.campus.business.CustomerOrderMapper">
+    <sql id="ownedFilter">
+        WHERE o.owner_id = #{ownerId}
+        <choose>
+            <when test="filter == 'all'"></when>
+            <when test="filter == 'unpaid'">
+                AND o.status = 'pending' AND o.payment_status = 'unpaid'
+            </when>
+            <when test="filter == 'active'">
+                AND ((o.status = 'pending' AND o.payment_status = 'paid')
+                    OR o.status IN ('accepted', 'picked', 'delivering'))
+            </when>
+            <otherwise>
+                AND o.status = #{filter}
+            </otherwise>
+        </choose>
+    </sql>
+    <select id="countOwned" resultType="long">
+        SELECT COUNT(*) FROM delivery_orders o
+        <include refid="ownedFilter"/>
+    </select>
+    <select id="pageOwned" resultType="cn.qinghe.campus.business.CustomerOrderItem">
+        SELECT o.id, o.pickup_name, o.delivery_name, o.amount, o.distance_m,
+               o.status, o.payment_status, o.created_at, o.version,
+               EXISTS(SELECT 1 FROM order_reviews r
+                      WHERE r.order_id = o.id AND r.reviewer_id = o.owner_id) AS reviewed
+        FROM delivery_orders o
+        <include refid="ownedFilter"/>
+        ORDER BY o.created_at DESC, o.id LIMIT #{limit} OFFSET #{offset}
+    </select>
+</mapper>
