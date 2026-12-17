@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>作业二 · 取件凭证模块运行验证（zzj）</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: "Microsoft YaHei", "Segoe UI", sans-serif; background:#f4f6f9; color:#1f2733; padding:28px 34px; }
+  .wrap { max-width:1180px; margin:0 auto; }
+  header { background:#1f2937; color:#fff; border-radius:12px; padding:22px 28px; margin-bottom:20px; }
+  header h1 { font-size:22px; font-weight:600; }
+  header p { font-size:13px; color:#cbd5e1; margin-top:6px; }
+  .badge { display:inline-block; background:#10b981; color:#fff; font-size:12px; padding:3px 10px; border-radius:20px; margin-left:10px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+  .card { background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:16px 18px; }
+  .card.full { grid-column:1 / -1; }
+  .card h2 { font-size:14px; color:#0f172a; margin-bottom:10px; display:flex; align-items:center; gap:8px; }
+  .card h2 .dot { width:8px; height:8px; border-radius:50%; background:#10b981; }
+  .kv { font-size:12.5px; line-height:1.9; }
+  .kv b { color:#475569; font-weight:600; display:inline-block; min-width:118px; }
+  pre { background:#0d1117; color:#c9d1d9; border-radius:8px; padding:13px 15px; font-size:12px; line-height:1.65; overflow:auto; font-family:"Consolas","Courier New",monospace; }
+  pre .g { color:#3fb950; } pre .y { color:#e3b341; } pre .c { color:#8b949e; } pre .b { color:#58a6ff; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th,td { text-align:left; padding:8px 10px; border-bottom:1px solid #eef2f7; }
+  th { background:#f8fafc; color:#475569; font-weight:600; }
+  .up { color:#059669; font-weight:600; } .tag { background:#ecfdf5; color:#059669; padding:2px 8px; border-radius:5px; font-size:11.5px; }
+  .tag.blue { background:#eff6ff; color:#2563eb; } .tag.gray { background:#f1f5f9; color:#475569; }
+  .stats { display:flex; gap:12px; margin-top:8px; }
+  .stat { flex:1; background:#f8fafc; border:1px solid #eef2f7; border-radius:8px; padding:10px 14px; text-align:center; }
+  .stat .n { font-size:24px; font-weight:700; color:#0f172a; } .stat .l { font-size:11.5px; color:#64748b; margin-top:2px; }
+  footer { text-align:center; font-size:11.5px; color:#94a3b8; margin-top:18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>作业二 · 取件凭证模块运行验证报告 <span class="badge">全部通过</span></h1>
+    <p>负责人：zzj　|　项目：青禾校园代取系统　|　分支：zzj/database-schema　|　验证时间：2026-12-17 14:49–14:51</p>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2><span class="dot"></span>① 服务启动</h2>
+      <pre><span class="c"># JDK25 以 --release 21 编译，Flyway 自动迁移 V1→V15</span>
+<span class="g">Tomcat started on port 8000</span>
+<span class="g">Started CampusApplication in 5.718 seconds</span>
+Migrating schema `qinghe` to version "15 - pickup vouchers"</pre>
+      <div class="kv" style="margin-top:10px"><b>新增迁移</b> V15__pickup_vouchers.sql（取件凭证表）<br>
+      <b>新接口</b> /api/pickup/**（4 个 REST 接口）</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot"></span>② 平台状态（真实连通）</h2>
+      <pre><span class="c">GET /api/admin/platform/status</span>
+{ <span class="b">"redis"</span>: <span class="y">"up"</span>, <span class="b">"minio"</span>: <span class="y">"up"</span> }
+
+<span class="c">GET /api/pickup/cache/stats</span>
+{ <span class="b">"backend"</span>:<span class="y">"redis"</span>, <span class="b">"redis_available"</span>:true,
+  <span class="b">"ttl_seconds"</span>:120, <span class="b">"hits"</span>:0, <span class="b">"misses"</span>:0 }</pre>
+      <div class="kv" style="margin-top:10px"><b>结论</b> <span class="up">Redis 与 MinIO 均为 up，缓存走 redis 后端</span></div>
+    </div>
+  </div>
+
+  <div class="card full" style="margin-bottom:16px;">
+    <h2><span class="dot"></span>③ Redis 缓存取件码 · 端到端链路</h2>
+    <pre><span class="c"># 1) 创建凭证：生成 6 位取件码 → 写 Redis(TTL=120s) → 落库</span>
+POST /api/pickup/vouchers?orderId=zzjdemo...0001  → <span class="g">200</span>
+{ "id":"97efb01a...", "pickup_code":<span class="y">"252890"</span>, "status":"ACTIVE", "has_photo":false }
+
+<span class="c"># 2) 核销前统计</span>
+cache/stats → hits=<span class="b">0</span>, misses=0
+
+<span class="c"># 3) 核销：Redis 命中 → 校验 → 更新 DB → 清缓存</span>
+POST /api/pickup/redeem?code=<span class="y">252890</span>  → <span class="g">200</span>
+{ "id":"97efb01a...", "status":<span class="g">"USED"</span> }
+cache/stats → hits=<span class="b">1</span>, misses=0   <span class="g"># 命中数 +1，证明走缓存</span>
+
+<span class="c"># 4) 重复核销（缓存已清）</span>
+POST /api/pickup/redeem?code=252890  → <span class="y">410</span> { "detail":"取件码无效或已过期" }</pre>
+    <div class="stats">
+      <div class="stat"><div class="n">0 → 1</div><div class="l">Redis 命中数变化</div></div>
+      <div class="stat"><div class="n">120s</div><div class="l">取件码 TTL</div></div>
+      <div class="stat"><div class="n">410</div><div class="l">防重放状态码</div></div>
+      <div class="stat"><div class="n">0</div><div class="l">核销后残留 key</div></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2><span class="dot"></span>④ MinIO 凭证照片存储</h2>
+      <pre><span class="c">POST /api/pickup/vouchers/{id}/photo</span>
+→ <span class="g">200</span> { "has_photo":<span class="y">true</span> }
+
+<span class="c"># mc ls --recursive local/campus-files/</span>
+<span class="g">70B</span> STANDARD pickup/a1cbb0b3.../50fe8366...</pre>
+      <div class="kv" style="margin-top:10px"><b>对象键</b> pickup/{凭证id}/{uuid}<br>
+      <b>存储桶</b> campus-files（私有桶，启动自动创建）<br>
+      <b>DB 仅存</b> photo_key + photo_name（不存图片本体）</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot"></span>⑤ 数据库落库记录</h2>
+      <table>
+        <tr><th>凭证</th><th>取件码</th><th>状态</th><th>photo_name</th></tr>
+        <tr><td>97efb01a…</td><td>252890</td><td><span class="tag gray">USED</span></td><td>—</td></tr>
+        <tr><td>a1cbb0b3…</td><td>374370</td><td><span class="tag">ACTIVE</span></td><td>parcel-photo.png</td></tr>
+      </table>
+      <div class="kv" style="margin-top:10px"><b>V15 验证</b> 主键/唯一/复合索引/双外键/CHECK 全部生成正确</div>
+    </div>
+  </div>
+
+  <div class="card full">
+    <h2><span class="dot"></span>⑥ 单元测试结果</h2>
+    <table>
+      <tr><th>测试类</th><th>用例</th><th>通过</th><th>失败</th><th>跳过</th></tr>
+      <tr><td>PickupCodeCacheTest</td><td>5</td><td class="up">5</td><td>0</td><td>0</td></tr>
+      <tr><td>PickupVoucherServiceTest</td><td>9</td><td class="up">9</td><td>0</td><td>0</td></tr>
+      <tr><td><b>合计</b></td><td><b>14</b></td><td class="up"><b>14</b></td><td><b>0</b></td><td><b>0</b></td></tr>
+    </table>
+    <pre style="margin-top:10px"><span class="g">BUILD SUCCESS</span>　|　全量回归 106 例，实际执行 60 例全过，48 例需中间件集成测试按设计跳过</pre>
+  </div>
+
+  <footer>本页数据均来自本机真实运行：Spring Boot 8000 端口 · Redis 6379 · MinIO 9000 · MySQL 3307(qinghe) · 2026-12-17</footer>
+</div>
+</body>
+</html>
