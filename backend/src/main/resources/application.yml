@@ -38,6 +38,9 @@ app:
     secret-key: ${MINIO_SECRET_KEY:}
     bucket: ${MINIO_BUCKET:campus-files}
     create-bucket: ${MINIO_CREATE_BUCKET:false}
+    max-bytes: ${FILE_MAX_BYTES:1048576}
+    rate-limit-per-minute: ${FILE_RATE_LIMIT_PER_MINUTE:20}
+    cache-ttl-seconds: ${FILE_CACHE_TTL_SECONDS:60}
   ihuyi-api-id: ${IHUYI_API_ID:}
   ihuyi-api-key: ${IHUYI_API_KEY:}
   ihuyi-template-id: ${IHUYI_TEMPLATE_ID:1}

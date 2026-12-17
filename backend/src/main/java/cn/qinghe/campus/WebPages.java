@@ -12,6 +12,7 @@ class WebPages implements WebMvcConfigurer {
         registry.addViewController("/").setViewName("forward:/customer.html");
         registry.addViewController("/admin").setViewName("forward:/index.html");
         registry.addViewController("/rider").setViewName("forward:/rider.html");
+        registry.addViewController("/files").setViewName("forward:/files.html");
 
         registry.addViewController("/cheak").setViewName("forward:/audit-viewer.html");
 
