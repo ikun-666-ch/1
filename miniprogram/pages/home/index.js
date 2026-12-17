@@ -1,20 +1,12 @@
 const api = require('../../api');
+const logic = require('../../user-logic');
 
 const emptyAuthErrors = { username: '', password: '', confirmation: '' };
-
-const orderFilters = [
-  { key: 'all', label: '全部' }, { key: 'unpaid', label: '待付款' },
-  { key: 'active', label: '进行中' }, { key: 'delivered', label: '待收货' }
-];
+const orderFilters = logic.ORDER_FILTERS;
 
 function orderRow(order) {
-  const unpaid = order.status === 'pending' && order.payment_status === 'unpaid';
-  const date = new Date(Number(order.created_at) * 1000);
-  const pad = n => String(n).padStart(2, '0');
-  const placedAt = order.created_at && Number.isFinite(date.getTime())
-    ? (date.getMonth() + 1) + '月' + date.getDate() + '日 ' + pad(date.getHours()) + ':' + pad(date.getMinutes()) : '';
-  return { ...order, placedAt, label: unpaid ? '待付款' : api.statuses[order.status],
-    action: unpaid ? '去付款' : order.status === 'delivered' ? '查看并确认' : '查看详情' };
+  return { ...order, placedAt: logic.formatPlacedAt(order.created_at),
+    label: logic.statusLabel(order), action: logic.orderAction(order) };
 }
 
 Page({
@@ -210,9 +202,10 @@ Page({
   },
   payload() {
     const { pickups, deliveries, pickupIndex, deliveryIndex, pickupCode, note } = this.data;
-    if (!pickups[pickupIndex] || !deliveries[deliveryIndex]) throw new Error('请选择取件点和送达点');
-    return { pickup_poi_id: pickups[pickupIndex].id, delivery_poi_id: deliveries[deliveryIndex].id,
-      pickup_code: pickupCode.trim(), note: note.trim() };
+    const draft = { pickup: pickups[pickupIndex], delivery: deliveries[deliveryIndex], pickup_code: pickupCode, note };
+    const problem = logic.validateDraft(draft);
+    if (problem) throw new Error(problem);
+    return logic.orderPayload(draft);
   },
   refreshQuote() {
     let data;
