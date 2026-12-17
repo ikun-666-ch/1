@@ -96,6 +96,40 @@ class FileStorageMysqlTest {
         assertTrue(download.headers().firstValue("Content-Disposition").orElse("").startsWith("attachment"));
     }
 
+    @Test void categorizedUploadListPreviewUrlAndOwnerScopedDelete() throws Exception {
+        var owner = login("file-storage-test-owner");
+        var other = login("file-storage-test-other");
+        var payload = "--test\r\nContent-Disposition: form-data; name=\"file\"; filename=\"avatar.png\"\r\n"
+            + "Content-Type: image/png\r\n\r\npng-bytes\r\n"
+            + "--test\r\nContent-Disposition: form-data; name=\"category\"\r\n\r\navatar\r\n--test--\r\n";
+        var data = result(request("/api/files", owner).header("Content-Type", "multipart/form-data; boundary=test")
+            .POST(HttpRequest.BodyPublishers.ofString(payload)), 201).path("data");
+        var id = data.path("id").asText();
+        uploadedId = id;
+        assertEquals("avatar", data.path("category").asText());
+        assertEquals("image/png", data.path("content_type").asText());
+
+        var list = result(request("/api/files?category=avatar&limit=5&offset=0", owner), 200).path("data");
+        assertTrue(list.path("total").asLong() >= 1);
+        assertTrue(list.path("items").toString().contains(id));
+        send(request("/api/files?limit=0", owner), 422);
+
+        var link = result(request("/api/files/" + id + "/preview-url?seconds=120", owner), 200).path("data");
+        assertTrue(link.path("url").asText().startsWith("http"));
+        assertEquals(120, link.path("expires_in").asInt());
+        send(request("/api/files/" + id + "/preview-url?seconds=9999", owner), 422);
+        send(request("/api/files/" + id + "/preview-url", other), 404);
+
+        var badPayload = "--test\r\nContent-Disposition: form-data; name=\"file\"; filename=\"payload.jsp\"\r\n"
+            + "Content-Type: text/plain\r\n\r\nbad\r\n--test--\r\n";
+        send(request("/api/files", owner).header("Content-Type", "multipart/form-data; boundary=test")
+            .POST(HttpRequest.BodyPublishers.ofString(badPayload)), 422);
+        send(request("/api/files/" + id, other), 404);
+        send(request("/api/files/" + id, owner).DELETE(), 204);
+        uploadedId = null;
+        send(request("/api/files/" + id, owner), 404);
+    }
+
     @Test void explicitlyAllowedOriginPassesPreflightButStillRequiresBearer() throws Exception {
         var response = send(request("/api/files", null).header("Origin", "https://preview.example")
             .header("Access-Control-Request-Method", "POST").method("OPTIONS", HttpRequest.BodyPublishers.noBody()), 200);

@@ -3,10 +3,12 @@ package cn.qinghe.campus.storage;
 import cn.qinghe.campus.api.ApiException;
 import io.minio.BucketExistsArgs;
 import io.minio.GetObjectArgs;
+import io.minio.GetPresignedObjectUrlArgs;
 import io.minio.MakeBucketArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
 import io.minio.RemoveObjectArgs;
+import io.minio.http.Method;
 import jakarta.annotation.PreDestroy;
 import java.io.IOException;
 import java.io.InputStream;
@@ -74,12 +76,29 @@ public class MinioStorage {
     }
 
     public void put(String key, InputStream stream, long size) {
+        put(key, stream, size, "application/octet-stream");
+    }
+
+    public void put(String key, InputStream stream, long size, String contentType) {
         requireEnabled();
         try {
             client.putObject(PutObjectArgs.builder().bucket(bucket).object(key)
-                .contentType("application/octet-stream").stream(stream, size, -1).build());
+                .contentType(contentType == null || contentType.isBlank() ? "application/octet-stream" : contentType)
+                .stream(stream, size, -1).build());
         } catch (Exception error) {
             throw new ApiException(503, "文件暂时无法保存");
+        }
+    }
+
+    /** Short-lived presigned GET URL for browser preview of a private object. */
+    public String presignedUrl(String key, int seconds) {
+        requireEnabled();
+        if (seconds < 30 || seconds > 900) throw new ApiException(422, "预览链接有效期须为 30–900 秒");
+        try {
+            return client.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
+                .method(Method.GET).bucket(bucket).object(key).expiry(seconds).build());
+        } catch (Exception error) {
+            throw new ApiException(503, "预览链接暂时无法生成");
         }
     }
 
@@ -94,7 +113,7 @@ public class MinioStorage {
         }
     }
 
-    void remove(String key) throws Exception {
+    public void remove(String key) throws Exception {
         client.removeObject(RemoveObjectArgs.builder().bucket(bucket).object(key).build());
     }
 
