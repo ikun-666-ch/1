@@ -1,9 +1,9 @@
 const api = require('../../api');
+const logic = require('../../user-logic');
 const { temporaryImage, removeImage } = require('../../media');
 const { toGcj02 } = require('../../coordinates');
 
-const progressLabels = ['下单', '接单', '配送', '送达', '完成'];
-const progressStage = { pending: 0, accepted: 1, picked: 2, delivering: 2, delivered: 3, completed: 4 };
+const progressLabels = logic.PROGRESS_LABELS;
 
 Page({
   data: { order: null, courier: null, markers: [], error: '', busy: false, walletEnabled: false },
@@ -36,17 +36,18 @@ Page({
     this.health = health;
     const courier = tracking.courier;
     const markers = [];
-    if (courier?.location_status === 'available' && ['accepted', 'picked', 'delivering'].includes(order.status)) {
-      const { longitude, latitude } = courier.location || {};
-      if (Number.isFinite(longitude) && Number.isFinite(latitude)) {
-        const [x, y] = toGcj02([longitude, latitude]);
-        markers.push({ id: 1, longitude: x, latitude: y, iconPath: '/assets/rider-marker.png', width: 24, height: 24 });
-      }
+    if (logic.courierLocationVisible(order, courier)) {
+      const { longitude, latitude } = courier.location;
+      const [x, y] = toGcj02([longitude, latitude]);
+      markers.push({ id: 1, longitude: x, latitude: y, iconPath: '/assets/rider-marker.png', width: 24, height: 24 });
     }
-    this.setData({ order, courier, markers, progressLabels, stage: progressStage[order.status] ?? -1, long: markers[0]?.longitude || 0, lat: markers[0]?.latitude || 0,
-      stateLabel: order.status === 'pending' && order.payment_status === 'unpaid' ? '待付款' : api.statuses[order.status],
+    this.setData({ order, courier, markers, progressLabels, stage: logic.progressStage(order), long: markers[0]?.longitude || 0, lat: markers[0]?.latitude || 0,
+      stateLabel: logic.statusLabel(order),
+      canPay: logic.canPay(order, health.wallet_enabled),
+      canCancel: logic.canCancel(order),
+      canConfirm: logic.canConfirm(order),
       walletEnabled: health.wallet_enabled, communication: health.order_communication_required,
-      hasPhoto: health.order_communication_required && ['delivered', 'completed'].includes(order.status), error: '',
+      hasPhoto: logic.hasDeliveryPhoto(order, health.order_communication_required), error: '',
       locationTime: courier?.location_at ? new Date(courier.location_at * 1000).toLocaleString() : '' });
   },
   async change(endpoint, title, content, data) {
