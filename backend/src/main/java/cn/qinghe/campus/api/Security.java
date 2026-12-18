@@ -41,6 +41,7 @@ public class Security implements HandlerInterceptor, WebMvcConfigurer {
         registry.addInterceptor(this).addPathPatterns("/api/**").excludePathPatterns("/api/auth/mock-login", "/api/auth/login", "/api/auth/register", "/api/auth/phone/challenge", "/api/auth/phone/code", "/api/auth/phone/login");
     }
     @Override public boolean preHandle(HttpServletRequest request,HttpServletResponse response,Object handler) {
+        if(org.springframework.web.cors.CorsUtils.isPreFlightRequest(request))return true;
         var auth=request.getHeader("Authorization");
         if(auth==null||!auth.startsWith("Bearer ")) throw new ApiException(401,"请先登录");
         var rows=db.queryForList("SELECT u.id,u.role,u.display_name,u.disabled,s.expires_at,(u.student_number IS NOT NULL) AS student_number_set FROM login_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?",hash(auth.substring(7)));

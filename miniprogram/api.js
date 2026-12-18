@@ -1,3 +1,5 @@
+const logic = require('./user-logic');
+
 const origin = 'https://eurasia.help';
 const sessionKey = 'qinghe-wechat-session';
 
@@ -39,14 +41,8 @@ async function signOut() {
   finally { clearSession(); }
 }
 
-function requestKey() {
-  return 'mini-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
-}
-
-function money(cents) { return (Number(cents || 0) / 100).toFixed(2); }
-const statuses = {
-  pending: '待接单', accepted: '待取件', picked: '已取件', delivering: '配送中',
-  delivered: '待确认', completed: '已完成', cancelled: '已取消'
-};
+const requestKey = logic.requestKey;
+const money = logic.formatMoney;
+const statuses = logic.STATUS_LABELS;
 
 module.exports = { request, signIn, signOut, session, requestKey, money, statuses };

@@ -17,11 +17,11 @@
       <view wx:if="{{order.pickup_code}}" class="detail-line"><text class="muted">取件码</text><text selectable>{{order.pickup_code}}</text></view>
       <view wx:if="{{order.note}}" class="detail-line"><text class="muted">备注</text><text>{{order.note}}</text></view>
       <view class="detail-line"><text class="muted">订单金额</text><text class="amount">¥{{order.amount}}</text></view>
-      <view wx:if="{{!walletEnabled && order.status === 'pending' && order.payment_status === 'unpaid'}}" class="muted">钱包付款暂未开放</view>
-      <button wx:if="{{walletEnabled && order.status === 'pending' && order.payment_status === 'unpaid'}}" class="primary" disabled="{{busy}}" bindtap="pay">钱包付款</button>
-      <button wx:if="{{order.status === 'pending' || order.status === 'accepted'}}" class="quiet" disabled="{{busy}}" bindtap="cancel">取消订单</button>
+      <view wx:if="{{!canPay && order.status === 'pending' && order.payment_status === 'unpaid'}}" class="muted">钱包付款暂未开放</view>
+      <button wx:if="{{canPay}}" class="primary" disabled="{{busy}}" bindtap="pay">钱包付款</button>
+      <button wx:if="{{canCancel}}" class="quiet" disabled="{{busy}}" bindtap="cancel">取消订单</button>
       <button wx:if="{{hasPhoto}}" bindtap="showPhoto">查看送达照片</button>
-      <button wx:if="{{order.status === 'delivered'}}" class="primary" disabled="{{busy}}" bindtap="confirm">确认收货</button>
+      <button wx:if="{{canConfirm}}" class="primary" disabled="{{busy}}" bindtap="confirm">确认收货</button>
     </view>
     <view wx:if="{{courier}}" class="card">
       <view class="muted">本单骑手</view>

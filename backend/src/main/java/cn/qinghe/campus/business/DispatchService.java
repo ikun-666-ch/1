@@ -23,6 +23,7 @@ public class DispatchService {
     private static final int STOP_CONFIRMATION_SECONDS = 3;
     private static final int STOP_CONFIRMATION_TTL_SECONDS = 120;
     private final JdbcTemplate db;private final BusinessDataset data;private final WalletService wallet;
+    private final CustomerOrderMapper customerOrderMapper;
     private final boolean studentVerificationRequired;
     @Value("${app.automatic-assignment:false}") private boolean automaticAssignment;
     @Value("${app.order-communication-required:false}") private boolean communicationRequired;
@@ -33,8 +34,9 @@ public class DispatchService {
             Boolean.class,actor.id())))throw new ApiException(403,"请先在个人中心验证手机号");
     }
     public DispatchService(JdbcTemplate db,BusinessDataset data,WalletService wallet,
-                           @Value("${app.student-verification-required}") boolean studentVerificationRequired){
+                           CustomerOrderMapper customerOrderMapper, @Value("${app.student-verification-required}") boolean studentVerificationRequired){
         this.db=db;this.data=data;this.wallet=wallet;this.studentVerificationRequired=studentVerificationRequired;
+        this.customerOrderMapper=customerOrderMapper;
     }
     static double number(Map<String,Object> row,String key){return ((Number)row.get(key)).doubleValue();}
     static boolean yes(Object value){return Boolean.TRUE.equals(value)||"1".equals(String.valueOf(value));}
@@ -467,18 +469,14 @@ public class DispatchService {
             COALESCE(SUM(status='cancelled'),0) AS cancelled FROM delivery_orders WHERE owner_id=?
             """,actor.id());return Map.of("counts",counts,"example",data.example);
     }
-    @Transactional(readOnly=true) public Map<String,Object> customerOrders(Principal actor,int limit,int offset,String filter){
-        String condition=switch(filter){case "all"->"1=1";case "unpaid"->"o.status='pending' AND o.payment_status='unpaid'";
-            case "active"->"((o.status='pending' AND o.payment_status='paid') OR o.status IN ('accepted','picked','delivering'))";
-            case "delivered","completed","cancelled"->"o.status='"+filter+"'";default->throw new ApiException(422,"未知用户订单筛选");};
-        String where=" WHERE o.owner_id=? AND ("+condition+")";
-        long total=db.queryForObject("SELECT COUNT(*) FROM delivery_orders o"+where,Long.class,actor.id());
-        var items=db.queryForList("""
-            SELECT o.id,o.pickup_name,o.delivery_name,o.amount,o.distance_m,o.status,o.payment_status,o.created_at,o.version,
-            EXISTS(SELECT 1 FROM order_reviews r WHERE r.order_id=o.id AND r.reviewer_id=o.owner_id) AS reviewed
-            FROM delivery_orders o
-            """+where+" ORDER BY o.created_at DESC,o.id LIMIT ? OFFSET ?",actor.id(),limit,offset);
-        for(var item:items)item.put("reviewed",yes(item.get("reviewed")));return Map.of("items",items,"total",total,"example",data.example);
+    @Transactional(readOnly = true)
+    public CustomerOrderPage customerOrders(Principal actor, int limit, int offset, String filter) {
+        if (filter == null || !Set.of("all", "unpaid", "active", "delivered", "completed", "cancelled").contains(filter)) {
+            throw new ApiException(422, "未知用户订单筛选");
+        }
+        long total = customerOrderMapper.countOwned(actor.id(), filter);
+        var items = customerOrderMapper.pageOwned(actor.id(), filter, limit, offset);
+        return new CustomerOrderPage(items, total, data.example);
     }
     @Transactional(readOnly=true) public Map<String,Object> customerRequest(Principal actor,String key){
         if(!key.matches("[A-Za-z0-9_-]{8,64}"))throw new ApiException(422,"无效的下单请求编号");
