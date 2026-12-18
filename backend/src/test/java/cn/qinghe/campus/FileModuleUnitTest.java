@@ -33,7 +33,7 @@ class FileModuleUnitTest {
             return null;
         }).when(redis).setJson(anyString(), any(), any(Duration.class));
         when(redis.invalidate(any(String[].class))).thenAnswer(call -> {
-            for (var key : call.<String[]>getArgument(0)) map.remove(key);
+            for (var key : (String[]) call.getRawArguments()[0]) map.remove(key);
             return 1L;
         });
         return redis;
@@ -54,7 +54,7 @@ class FileModuleUnitTest {
     }
 
     @Test
-    void uploadStoresContentTypeAndCategoryThenWarmsCache() throws Exception {
+    void uploadStoresContentTypeAndCategory() throws Exception {
         var mapper = mock(FileMapper.class);
         var storage = mock(MinioStorage.class);
         var cache = mock(FileMetaCache.class);
@@ -83,6 +83,7 @@ class FileModuleUnitTest {
         var mapper = mock(FileMapper.class);
         var file = new StoredFile(ID, "uploads/" + ID, "a.png", 3, 1.0, "image/png", "avatar");
         when(mapper.owned("owner-1", ID)).thenReturn(file, (StoredFile) null);
+        when(mapper.existsOwned("owner-1", ID)).thenReturn(true);
         var cache = new FileMetaCache(mapper, memoryRedis(), 60);
 
         assertEquals(file, cache.load("owner-1", ID));
@@ -92,6 +93,46 @@ class FileModuleUnitTest {
         var empty = new FileMetaCache(mapper, memoryRedis(), 60);
         assertNull(empty.load("owner-1", "f".repeat(32)));
         assertNull(empty.load("owner-1", "f".repeat(32)));
+    }
+
+    @Test
+    void cachedFileIsGoneWhenConcurrentDeleteCannotInvalidateRedis() {
+        var mapper = mock(FileMapper.class);
+        var file = new StoredFile(ID, "uploads/" + ID, "a.txt", 3, 1.0, "text/plain", "attachment");
+        when(mapper.owned("owner-1", ID)).thenReturn(file);
+        var redis = memoryRedis();
+        var cache = new FileMetaCache(mapper, redis, 60);
+        assertEquals(file, cache.load("owner-1", ID));
+        when(mapper.owned("owner-1", ID)).thenReturn(null);
+        // Another server deleted the row while its Redis connection was unavailable.
+        assertNull(cache.load("owner-1", ID));
+    }
+
+    @Test
+    void fallbackRateLimitCountsConcurrentRequestsExactly() throws Exception {
+        var redis = mock(RedisTool.class);
+        when(redis.incrementWindow(anyString(), any(Duration.class))).thenReturn((Long) null);
+        var limiter = new FileRateLimiter(redis, 20);
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(24)) {
+            var start = new java.util.concurrent.CountDownLatch(1);
+            var accepted = new java.util.concurrent.atomic.AtomicInteger();
+            var requests = new java.util.ArrayList<java.util.concurrent.Future<?>>();
+            for (int i = 0; i < 200; i++) {
+                requests.add(pool.submit(() -> {
+                    start.await();
+                    try {
+                        limiter.check("same-owner", "upload");
+                        accepted.incrementAndGet();
+                    } catch (ApiException e) {
+                        assertEquals(429, e.status);
+                    }
+                    return null;
+                }));
+            }
+            start.countDown();
+            for (var request : requests) request.get();
+            assertEquals(20, accepted.get());
+        }
     }
 
     @Test
@@ -145,7 +186,8 @@ class FileModuleUnitTest {
         var strings = mock(StringRedisTemplate.class);
         when(json.opsForValue()).thenThrow(new RuntimeException("redis down"));
         when(json.delete(anyList())).thenThrow(new RuntimeException("redis down"));
-        when(strings.opsForValue()).thenThrow(new RuntimeException("redis down"));
+        when(strings.execute(any(org.springframework.data.redis.core.script.RedisScript.class), anyList(), anyString()))
+            .thenThrow(new RuntimeException("redis down"));
         var tool = new RedisTool(json, strings);
         assertNull(tool.getJson("key", String.class));
         assertNull(tool.incrementWindow("key", Duration.ofSeconds(60)));

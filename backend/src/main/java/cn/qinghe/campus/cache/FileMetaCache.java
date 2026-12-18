@@ -3,7 +3,7 @@ package cn.qinghe.campus.cache;
 import cn.qinghe.campus.storage.FileMapper;
 import cn.qinghe.campus.storage.StoredFile;
 import java.time.Duration;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Arrays;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.locks.ReentrantLock;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,7 +27,7 @@ public class FileMetaCache {
     private final FileMapper files;
     private final RedisTool redis;
     private final int ttlSeconds;
-    private final ConcurrentHashMap<String, ReentrantLock> locks = new ConcurrentHashMap<>();
+    private final ReentrantLock[] locks = new ReentrantLock[64];
 
     public FileMetaCache(FileMapper files, RedisTool redis,
                          @Value("${app.files.cache-ttl-seconds:60}") int ttlSeconds) {
@@ -35,6 +35,7 @@ public class FileMetaCache {
         this.files = files;
         this.redis = redis;
         this.ttlSeconds = ttlSeconds;
+        Arrays.setAll(locks, index -> new ReentrantLock());
     }
 
     private static String key(String owner, String id) {
@@ -45,13 +46,13 @@ public class FileMetaCache {
     public StoredFile load(String owner, String id) {
         var key = key(owner, id);
         var cached = redis.getJson(key, Entry.class);
-        if (cached != null) return cached.missing() ? null : cached.file();
+        if (cached != null) return verifyHit(owner, id, key, cached);
 
-        var lock = locks.computeIfAbsent(key, ignored -> new ReentrantLock());
+        var lock = locks[Math.floorMod(key.hashCode(), locks.length)];
         lock.lock();
         try {
             cached = redis.getJson(key, Entry.class);
-            if (cached != null) return cached.missing() ? null : cached.file();
+            if (cached != null) return verifyHit(owner, id, key, cached);
 
             var file = files.owned(owner, id);
             var jitter = ThreadLocalRandom.current().nextInt(Math.max(1, ttlSeconds / 4));
@@ -63,8 +64,14 @@ public class FileMetaCache {
             return file;
         } finally {
             lock.unlock();
-            locks.remove(key, lock);
         }
+    }
+
+    private StoredFile verifyHit(String owner, String id, String key, Entry cached) {
+        if (cached.missing()) return null;
+        if (files.existsOwned(owner, id)) return cached.file();
+        redis.invalidate(key);
+        return null;
     }
 
     public void invalidate(String owner, String id) {

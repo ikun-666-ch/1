@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 
 /**
  * Thin Redis wrapper used by business features. Every operation degrades safely when Redis is
@@ -13,6 +14,14 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class RedisTool {
+    private static final DefaultRedisScript<Long> INCREMENT_WINDOW = new DefaultRedisScript<>("""
+        local count = redis.call('INCR', KEYS[1])
+        if redis.call('PTTL', KEYS[1]) < 0 then
+            redis.call('PEXPIRE', KEYS[1], ARGV[1])
+        end
+        return count
+        """, Long.class);
+
     private final RedisTemplate<String, Object> json;
     private final StringRedisTemplate strings;
 
@@ -49,20 +58,9 @@ public class RedisTool {
     /** Atomic INCR with a first-write expiry; returns null when Redis is unavailable. */
     public Long incrementWindow(String key, Duration ttl) {
         try {
-            var count = strings.opsForValue().increment(key);
-            if (count != null && count == 1L) strings.expire(key, ttl);
-            return count;
+            return strings.execute(INCREMENT_WINDOW, List.of(key), Long.toString(ttl.toMillis()));
         } catch (Exception error) {
             return null;
-        }
-    }
-
-    public boolean reachable() {
-        try {
-            var pong = strings.getConnectionFactory().getConnection().ping();
-            return "PONG".equalsIgnoreCase(pong);
-        } catch (Exception error) {
-            return false;
         }
     }
 }

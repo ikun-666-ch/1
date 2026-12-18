@@ -28,7 +28,7 @@ export class FilesApp {
     this.root = this.doc.querySelector('#files-app') || this.doc.body;
     this.toastNode = this.doc.querySelector('#files-toast');
     this.client = client || new ApiClient({storage: win.sessionStorage, sessionKey, requiredRole: null,
-      fetcher: fetcher || globalThis.fetch.bind(globalThis)});
+      fetcher: fetcher || globalThis.fetch.bind(globalThis), onExpired: () => this.renderLogin()});
     this.category = '';
     this.limit = 10;
     this.offset = 0;
@@ -51,22 +51,32 @@ export class FilesApp {
 
   renderLogin() {
     this.root.innerHTML = `<main class="file-shell"><div class="file-card"><h1>野猪代取 · 我的文件</h1>
-      <p class="file-sub">私有文件需要登录后管理。开发环境可使用模拟登录口令。</p>
-      <form id="files-login" class="file-login"><input id="files-code" name="code" placeholder="登录口令" autocomplete="off" required>
-      <button type="submit">登录</button></form></div></main>`;
+      <p class="file-sub">登录后管理本人文件。</p>
+      <form id="files-login" class="file-login">
+        <label>账号<input name="username" autocomplete="username" required></label>
+        <label>密码<input name="password" type="password" autocomplete="current-password" required></label>
+        <button type="submit">登录</button>
+      </form></div></main>`;
     this.root.querySelector('#files-login').addEventListener('submit', async event => {
       event.preventDefault();
-      var code = this.root.querySelector('#files-code').value.trim();
-      if (!code) return this.toast('请输入登录口令');
-      try { await this.client.login(code); await this.start(); }
-      catch (error) { this.toast(error.message || '登录失败'); }
+      const form = event.currentTarget;
+      const button = form.querySelector('button');
+      button.disabled = true;
+      try {
+        await this.client.loginWithPassword(form.elements.username.value.trim(), form.elements.password.value);
+        await this.start();
+      } catch (error) {
+        this.toast(error.message || '登录失败');
+      } finally {
+        button.disabled = false;
+      }
     });
     return Promise.resolve();
   }
 
   renderManager() {
     this.root.innerHTML = `<main class="file-shell">
-      <header class="file-head"><h1>我的文件</h1><p>仅显示本人上传的文件，链接不会暴露存储桶与对象路径。</p></header>
+      <header class="file-head"><h1>我的文件</h1><p>仅显示本人上传的文件。</p></header>
       <section class="file-card"><h2>上传</h2>
         <form id="files-upload" class="file-form">
           <label>文件<input type="file" id="files-input" name="file" required></label>
