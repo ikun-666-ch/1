@@ -13,7 +13,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class FileService {
-    private static final int DEFAULT_MAX_BYTES = 1_048_576;
+    private static final int MAX_BYTES = 1_048_576;
     private final FileMapper files;
     private final MinioStorage storage;
     private final FileMetaCache cache;
@@ -22,7 +22,7 @@ public class FileService {
 
     public FileService(FileMapper files, MinioStorage storage, FileMetaCache cache, FileRateLimiter limiter,
                        @Value("${app.files.max-bytes:1048576}") int maxBytes) {
-        if (maxBytes < 1 || maxBytes > 10 * 1024 * 1024) throw new IllegalArgumentException("File size limit must be 1 B – 10 MiB");
+        if (maxBytes < 1 || maxBytes > MAX_BYTES) throw new IllegalArgumentException("File size limit must be 1 B – 1 MiB");
         this.files = files;
         this.storage = storage;
         this.cache = cache;
@@ -30,14 +30,10 @@ public class FileService {
         this.maxBytes = maxBytes;
     }
 
-    public StoredFile upload(String owner, MultipartFile upload) {
-        return upload(owner, upload, "attachment");
-    }
-
     public StoredFile upload(String owner, MultipartFile upload, String requestedCategory) {
         limiter.check(owner, "upload");
-        if (upload == null || upload.isEmpty() || upload.getSize() > maxBytes || upload.getSize() < 1) {
-            throw new ApiException(422, "请选择 " + (maxBytes / 1024 / 1024) + " MiB 以内的非空文件");
+        if (upload == null || upload.isEmpty() || upload.getSize() > maxBytes) {
+            throw new ApiException(422, "请选择 " + (maxBytes) + " 字节 以内的非空文件");
         }
         var extension = FilePolicy.extension(upload.getOriginalFilename());
         var category = FilePolicy.category(requestedCategory, "attachment");

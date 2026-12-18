@@ -43,6 +43,9 @@ public interface FileMapper {
         """)
     long countOwned(@Param("owner") String owner, @Param("category") String category);
 
+    @Select("SELECT EXISTS(SELECT 1 FROM stored_files WHERE owner_id=#{owner} AND id=#{id})")
+    boolean existsOwned(@Param("owner") String owner, @Param("id") String id);
+
     @Delete("DELETE FROM stored_files WHERE owner_id=#{owner} AND id=#{id}")
     int deleteOwned(@Param("owner") String owner, @Param("id") String id);
 }

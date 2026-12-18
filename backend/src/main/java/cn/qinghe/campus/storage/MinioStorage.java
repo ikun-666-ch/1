@@ -75,10 +75,6 @@ public class MinioStorage {
         if (!enabled()) throw new ApiException(503, "文件存储未启用");
     }
 
-    public void put(String key, InputStream stream, long size) {
-        put(key, stream, size, "application/octet-stream");
-    }
-
     public void put(String key, InputStream stream, long size, String contentType) {
         requireEnabled();
         try {

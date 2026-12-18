@@ -42,10 +42,10 @@
 1. **文件元数据热点缓存**（`FileMetaCache`）：缓存键 `file:meta:{owner}:{id}`，值 `Entry{file,missing}`。
    - 空结果写入短期 `missing` 标记，防缓存穿透；
    - TTL 增加 0–25% 抖动，防缓存雪崩；
-   - 每个 key 的单飞锁（single-flight）合并并发回源，防缓存击穿；
+   - 固定数量的分段锁合并同键并发回源；正向命中仍检查 MySQL 归属与存在性；
    - 上传/删除后按 key 失效；身份、权限、所有者关系始终查 MySQL，不进缓存。
 2. **接口限流**（`FileRateLimiter`）：上传和生成链接按用户、按分钟固定窗口计数，默认 20 次/分钟。
-   Redis 使用 `INCR` + `EXPIRE` 原子化；Redis 不可用时退化为进程内计数，超出返回 429。
+   Redis 使用 Lua 原子递增并设置过期。Redis 不可用时，使用线程同步的单实例窗口计数，超出返回 429。
 
 序列化：`RedisConfig` 提供 `jsonRedisTemplate`，key 用字符串序列化，value 用 `GenericJackson2JsonRedisSerializer`；
 `RedisTool` 统一封装读取、写入、失效、计数，捕获 Redis 异常并返回安全默认值。

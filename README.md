@@ -18,6 +18,8 @@
 
 基础环境、MinIO 与跨域配置见[配置说明](docs/foundation.md)，日常开发和合并流程见[协作规范](CONTRIBUTING.md)，主流程接口见[订单 Swagger 联调](docs/day2-orders.md)。
 
+Day 5 的[联调、并发验证与演示说明](docs/day5-release.md)包含启动与交付步骤。
+
 ## 环境与构建
 
 Python 课程作业的安全检查器见 [security_audit](security_audit/README.md)。它支持部署配置审计、本地业务权限核验以及 JSON 和 HTML 报告。
