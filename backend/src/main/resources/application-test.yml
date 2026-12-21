@@ -1,0 +1,56 @@
+# Day6 测试环境配置：独立库 / 独立 Redis db / 独立 MinIO 桶，禁止污染开发环境。
+# 用法：SPRING_PROFILES_ACTIVE=test mvn -pl backend test
+spring:
+  config:
+    activate:
+      on-profile: test
+  datasource:
+    url: ${MYSQL_TEST_URL:jdbc:mysql://127.0.0.1:3306/qinghe_test?serverTimezone=UTC&characterEncoding=UTF-8}
+    username: ${MYSQL_TEST_USER:qinghe_test}
+    password: ${MYSQL_TEST_PASSWORD:}
+    hikari:
+      maximum-pool-size: 4
+      minimum-idle: 1
+  flyway:
+    enabled: true
+    # 每次启动重建测试库，保证用例之间初始状态一致
+    clean-disabled: false
+  data:
+    redis:
+      # 独立 db（15），与开发/生产 db(0) 隔离
+      url: ${REDIS_TEST_URL:redis://127.0.0.1:6379/15}
+      connect-timeout: 200ms
+      timeout: 300ms
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    deserialization:
+      fail-on-unknown-properties: true
+
+server:
+  port: 0
+
+app:
+  dataset: example
+  allow-example-data: true
+  mock-login-enabled: true
+  wallet-enabled: true
+  admin-bootstrap-code: ${TEST_ADMIN_BOOTSTRAP_CODE:test-admin-bootstrap-code-2026}
+  student-verification-required: false
+  session-ttl-seconds: 3600
+  cache-backend: redis
+  cache-ttl-seconds: 15
+  privacy-number-provider: disabled
+  files:
+    enabled: false   # 无 MinIO 测试实例时保持关闭；集成测试通过环境变量覆盖
+    endpoint: ${MINIO_TEST_ENDPOINT:}
+    access-key: ${MINIO_TEST_ACCESS_KEY:}
+    secret-key: ${MINIO_TEST_SECRET_KEY:}
+    bucket: campus-files-test
+    create-bucket: true
+    max-bytes: 1048576
+    rate-limit-per-minute: 100
+    cache-ttl-seconds: 60
+
+springdoc:
+  swagger-ui:
+    path: /docs
