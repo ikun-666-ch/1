@@ -61,5 +61,41 @@
         </execution>
       </executions>
     </plugin>
+    <!-- Day7: PIT mutation testing. Gate: mutation kill rate >= 90% and line coverage >= 95% on the Day6 target classes. -->
+    <plugin>
+      <groupId>org.pitest</groupId>
+      <artifactId>pitest-maven</artifactId>
+      <version>1.19.1</version>
+      <dependencies>
+        <dependency><groupId>org.pitest</groupId><artifactId>pitest-junit5-plugin</artifactId><version>1.2.2</version></dependency>
+        <dependency><groupId>org.pitest</groupId><artifactId>pitest-html-report</artifactId><version>1.19.1</version></dependency>
+      </dependencies>
+      <configuration>
+        <targetClasses>
+          <param>cn.qinghe.campus.storage.FilePolicy</param>
+          <param>cn.qinghe.campus.storage.FileService</param>
+          <param>cn.qinghe.campus.cache.FileMetaCache</param>
+          <param>cn.qinghe.campus.cache.FileRateLimiter</param>
+          <param>cn.qinghe.campus.cache.RedisTool</param>
+          <param>cn.qinghe.campus.api.AggregateCache</param>
+          <param>cn.qinghe.campus.business.Pricing</param>
+        </targetClasses>
+        <targetTests>
+          <param>cn.qinghe.campus.Day6CoverageTest</param>
+          <param>cn.qinghe.campus.Day6MutationKillTest</param>
+          <param>cn.qinghe.campus.FileModuleUnitTest</param>
+          <param>cn.qinghe.campus.PricingTest</param>
+        </targetTests>
+        <outputFormats>
+          <outputFormat>HTML</outputFormat>
+          <outputFormat>XML</outputFormat>
+          <outputFormat>CSV</outputFormat>
+        </outputFormats>
+        <timestampedReports>false</timestampedReports>
+        <mutationThreshold>90</mutationThreshold>
+        <coverageThreshold>95</coverageThreshold>
+        <failWhenNoMutations>true</failWhenNoMutations>
+      </configuration>
+    </plugin>
   </plugins></build>
 </project>
