@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="野猪代取 · 接口测试集 (Day6/Day7)" tests="45" time="5.023">
+  <testsuite name="01 注册登录与鉴权 / 健康检查" id="62b18cc4-76a7-458b-b583-6c552448d9a2" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.089">
+    <testcase name="health 200 且 status=ok" time="0.089" classname="01"/>
+  </testsuite>
+  <testsuite name="01 注册登录与鉴权 / 注册用户A（正例；已存在时兼容 409）" id="01793aed-c0a5-4fa3-b83c-a63bccf53061" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.839">
+    <testcase name="注册返回 201 或已存在 409" time="0.839" classname="01a409"/>
+  </testsuite>
+  <testsuite name="01 注册登录与鉴权 / 注册反向：重复用户名 → 409" id="130e220d-c74e-47b6-93ee-03cb3d8598b3" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.930">
+    <testcase name="重复用户名 409" time="0.930" classname="01409"/>
+  </testsuite>
+  <testsuite name="01 注册登录与鉴权 / 注册反向：非法用户名（大写/过短）→ 422" id="18e7a49b-35be-44c8-af50-070ce18641a7" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.013">
+    <testcase name="非法用户名 422" time="0.013" classname="01422"/>
+  </testsuite>
+  <testsuite name="01 注册登录与鉴权 / 注册用户B（正例；用于越权校验）" id="259a9a04-9f73-475c-8c3f-c6598e34a413" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.662">
+    <testcase name="注册返回 201 或已存在 409" time="0.662" classname="01b"/>
+  </testsuite>
+  <testsuite name="01 注册登录与鉴权 / 登录用户A（正例）" id="e60387a7-aa46-4048-b580-57a240f99fca" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.591">
+    <testcase name="登录 200 且返回 access_token" time="0.591" classname="01a"/>
+  </testsuite>
+  <testsuite name="01 注册登录与鉴权 / 登录用户B（正例）" id="d817fbf4-9d69-4564-9ff5-5fba3ed79742" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.614">
+    <testcase name="登录 200 且返回 access_token" time="0.614" classname="01b"/>
+  </testsuite>
+  <testsuite name="01 注册登录与鉴权 / 管理员登录（mock bootstrap，仅隔离测试环境）" id="7224bcc8-a132-4fb8-8fff-287790c571a4" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.008">
+    <testcase name="管理员登录 200" time="0.008" classname="01mockBootstrap"/>
+  </testsuite>
+  <testsuite name="01 注册登录与鉴权 / 登录反向：密码错误 → 401" id="77598fa1-3907-4e03-b35b-eb4841909f42" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.602">
+    <testcase name="错误密码 401" time="0.602" classname="01401"/>
+  </testsuite>
+  <testsuite name="01 注册登录与鉴权 / 登录反向：空用户名 → 422" id="92b68a70-555d-4851-acca-262e2961539d" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.005">
+    <testcase name="空用户名 422" time="0.005" classname="01422"/>
+  </testsuite>
+  <testsuite name="01 注册登录与鉴权 / 登录反向：超长密码（200 字符）→ 422" id="fa761123-3f68-417b-861b-8a36a6c73de4" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.005">
+    <testcase name="超长密码 422" time="0.005" classname="01200422"/>
+  </testsuite>
+  <testsuite name="01 注册登录与鉴权 / 未登录访问受保护接口 → 401" id="b0ffa1d7-ec4d-4dc7-8e76-7abdc05d09a0" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.003">
+    <testcase name="无 token 401" time="0.003" classname="01401"/>
+  </testsuite>
+  <testsuite name="01 注册登录与鉴权 / 失效 token 访问受保护接口 → 401" id="342c6ca5-0424-405f-9793-3eca15841819" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.003">
+    <testcase name="失效 token 401" time="0.003" classname="01Token401"/>
+  </testsuite>
+  <testsuite name="01 注册登录与鉴权 / 普通用户访问管理员接口 → 403（越权）" id="c21737eb-f7bf-41f2-9c45-233e9c9b1554" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.006">
+    <testcase name="普通用户越权 403" time="0.006" classname="01403"/>
+  </testsuite>
+  <testsuite name="01 注册登录与鉴权 / 管理员查看统计（正例，含缓存命中标记）" id="929b8242-d85e-4f64-85ff-518f0baf8568" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.036">
+    <testcase name="200 且含 cache_hit/revision" time="0.036" classname="01"/>
+  </testsuite>
+  <testsuite name="02 文件管理（MinIO 上传 + Redis 缓存） / 上传 txt 附件（正例）" id="1bb6009f-2562-47db-b324-2df610a0b136" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.067">
+    <testcase name="201 返回 id 与 text/plain" time="0.067" classname="02MinIoRedisTxt"/>
+  </testsuite>
+  <testsuite name="02 文件管理（MinIO 上传 + Redis 缓存） / 上传反向：头像使用 txt → 422" id="6db23af4-e178-4f22-a99d-58970042c20f" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.009">
+    <testcase name="头像非图片 422" time="0.009" classname="02MinIoRedisTxt422"/>
+  </testsuite>
+  <testsuite name="02 文件管理（MinIO 上传 + Redis 缓存） / 上传反向：不支持扩展名 exe → 422" id="83dfaca1-c804-4b48-b311-2258f871fcfc" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.009">
+    <testcase name="exe 被拦截 422" time="0.009" classname="02MinIoRedisExe422"/>
+  </testsuite>
+  <testsuite name="02 文件管理（MinIO 上传 + Redis 缓存） / 上传反向：空文件 → 422" id="98a2396d-626c-4a4c-8872-e4f77043ea1e" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.009">
+    <testcase name="空文件 422" time="0.009" classname="02MinIoRedis422"/>
+  </testsuite>
+  <testsuite name="02 文件管理（MinIO 上传 + Redis 缓存） / 上传反向：未登录 → 401" id="5396e482-8e1d-4c8a-b40c-f74457448405" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.015">
+    <testcase name="未登录 401" time="0.015" classname="02MinIoRedis401"/>
+  </testsuite>
+  <testsuite name="02 文件管理（MinIO 上传 + Redis 缓存） / 文件列表（分页 + 分类）" id="bff8fcb7-a83e-442a-ba29-06d1b1fe167e" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.021">
+    <testcase name="200 且 total≥1 并包含刚上传文件" time="0.021" classname="02MinIoRedis"/>
+  </testsuite>
+  <testsuite name="02 文件管理（MinIO 上传 + Redis 缓存） / 文件列表反向：limit=0 → 422" id="91570f97-d9ad-4d61-bdbf-006cbed49b16" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.004">
+    <testcase name="limit=0 422" time="0.004" classname="02MinIoRedislimit0422"/>
+  </testsuite>
+  <testsuite name="02 文件管理（MinIO 上传 + Redis 缓存） / 文件列表反向：offset=-1 → 422" id="0a8032d6-2ea3-4cfa-a7f8-2dc5230a7399" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.005">
+    <testcase name="负 offset 422" time="0.005" classname="02MinIoRedisoffset1422"/>
+  </testsuite>
+  <testsuite name="02 文件管理（MinIO 上传 + Redis 缓存） / 元数据查询 - 首次（Redis 未命中，回源 MySQL 并写缓存）" id="d6d35f2e-c9d8-404c-8236-7d3d8d9e5276" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.029">
+    <testcase name="200 且元数据一致" time="0.029" classname="02MinIoRedisRedisMySql"/>
+  </testsuite>
+  <testsuite name="02 文件管理（MinIO 上传 + Redis 缓存） / 元数据查询 - 二次（命中 Redis 缓存，返回一致）" id="2872bf58-3832-400b-92ca-0514c4846a8f" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.046">
+    <testcase name="缓存命中后仍 200 且数据一致" time="0.046" classname="02MinIoRedisRedis"/>
+  </testsuite>
+  <testsuite name="02 文件管理（MinIO 上传 + Redis 缓存） / 元数据反向：非法 id → 404" id="13be0400-8fd1-4c38-9389-70209f9d2789" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.005">
+    <testcase name="非法 id 404" time="0.005" classname="02MinIoRedisId404"/>
+  </testsuite>
+  <testsuite name="02 文件管理（MinIO 上传 + Redis 缓存） / 越权：用户B 访问用户A 的文件 → 404" id="c35feb5f-3cef-49f2-8260-ff02379c3745" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.010">
+    <testcase name="他人文件不可见 404" time="0.010" classname="02MinIoRedisba404"/>
+  </testsuite>
+  <testsuite name="02 文件管理（MinIO 上传 + Redis 缓存） / 生成预览链接 300 秒（正例）" id="63ba2d3b-3b90-44a2-bf45-df8590d29835" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.019">
+    <testcase name="200 且返回 url 与 expires_in" time="0.019" classname="02MinIoRedis300"/>
+  </testsuite>
+  <testsuite name="02 文件管理（MinIO 上传 + Redis 缓存） / 预览链接反向：seconds=10 → 422" id="574bbe4f-fbc6-4d86-be64-095bdaad12ff" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.009">
+    <testcase name="过短有效期 422" time="0.009" classname="02MinIoRedisseconds10422"/>
+  </testsuite>
+  <testsuite name="02 文件管理（MinIO 上传 + Redis 缓存） / 下载文件（校验安全响应头与内容）" id="8ffefa1c-6f44-49ab-b6a3-e555b44aa65f" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.030">
+    <testcase name="200 且带安全响应头" time="0.030" classname="02MinIoRedis"/>
+  </testsuite>
+  <testsuite name="02 文件管理（MinIO 上传 + Redis 缓存） / 删除文件 → 204" id="27121867-af05-40a5-858b-27ec57b34f9f" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.137">
+    <testcase name="删除 204" time="0.137" classname="02MinIoRedis204"/>
+  </testsuite>
+  <testsuite name="02 文件管理（MinIO 上传 + Redis 缓存） / 删除后再次查询 → 404（缓存已失效）" id="56979b06-614d-45f9-9741-3951a4e02e1a" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.008">
+    <testcase name="缓存失效后 404" time="0.008" classname="02MinIoRedis404"/>
+  </testsuite>
+  <testsuite name="03 订单增删改查与角色权限 / 报价（正例）" id="bbbea669-bf2f-4f5b-9a08-b47b88caba13" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.010">
+    <testcase name="200 且金额大于 0" time="0.010" classname="03"/>
+  </testsuite>
+  <testsuite name="03 订单增删改查与角色权限 / 创建订单反向：缺少 Idempotency-Key → 422" id="6ea50d1a-dcc1-45c7-bec2-5e8d2bf85913" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.010">
+    <testcase name="缺少幂等键 422" time="0.010" classname="03IdempotencyKey422"/>
+  </testsuite>
+  <testsuite name="03 订单增删改查与角色权限 / 创建订单（正例，携带 8-64 位幂等键）" id="0012d56a-f224-464d-90c2-beb2db86051e" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.020">
+    <testcase name="201 且返回订单 id/金额/状态" time="0.020" classname="03864"/>
+  </testsuite>
+  <testsuite name="03 订单增删改查与角色权限 / 同键同内容重复创建 → 返回原订单（幂等）" id="ddd2b320-2dd8-4ed6-94bd-921117038591" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.012">
+    <testcase name="返回同一订单" time="0.012" classname="03"/>
+  </testsuite>
+  <testsuite name="03 订单增删改查与角色权限 / 同键不同内容 → 409 冲突" id="65b58362-188f-47ce-939d-bb537314d444" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.008">
+    <testcase name="同键异内容 409" time="0.008" classname="03409"/>
+  </testsuite>
+  <testsuite name="03 订单增删改查与角色权限 / 订单列表（分页）" id="19de4ad9-d8a0-481f-bbf1-f13b8793e7ba" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.010">
+    <testcase name="200 且包含新订单" time="0.010" classname="03"/>
+  </testsuite>
+  <testsuite name="03 订单增删改查与角色权限 / 订单详情（本人）" id="97a556e6-0fcf-411d-bc99-6d265ede1333" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.008">
+    <testcase name="200 且 id 一致" time="0.008" classname="03"/>
+  </testsuite>
+  <testsuite name="03 订单增删改查与角色权限 / 越权：用户B 查看用户A 的订单 → 404" id="7fc22395-3c85-4052-8290-c4490a610bcb" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.008">
+    <testcase name="他人订单不可见 404" time="0.008" classname="03ba404"/>
+  </testsuite>
+  <testsuite name="03 订单增删改查与角色权限 / 未登录查看订单 → 401" id="f90ce19c-3f60-4fe4-b679-aea77f2efa63" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.005">
+    <testcase name="未登录 401" time="0.005" classname="03401"/>
+  </testsuite>
+  <testsuite name="03 订单增删改查与角色权限 / 钱包支付订单（正例）" id="5085eef5-5705-44f3-9495-846b751bf76a" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.025">
+    <testcase name="200 且 payment_status=paid" time="0.025" classname="03"/>
+  </testsuite>
+  <testsuite name="03 订单增删改查与角色权限 / 重复支付（幂等：不重复扣款）" id="d350b5e2-52ee-4ab2-a77b-82fcf6f94dba" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.014">
+    <testcase name="重复支付仍 200 且状态不变" time="0.014" classname="03"/>
+  </testsuite>
+  <testsuite name="03 订单增删改查与角色权限 / 取消已支付且未取件订单（退款）" id="dc373fea-9a92-4fd3-84a2-bdbe4c93f3f6" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.029">
+    <testcase name="200 且状态 cancelled / 已退款" time="0.029" classname="03"/>
+  </testsuite>
+  <testsuite name="03 订单增删改查与角色权限 / 管理端统计（管理员正例，缓存命中标记）" id="26ef199c-ebd2-40ba-a30f-c7c08840a133" timestamp="2026-12-21T03:33:32.761Z" tests="1" failures="0" errors="0" time="0.026">
+    <testcase name="200 且含 cache_hit" time="0.026" classname="03"/>
+  </testsuite>
+</testsuites>
