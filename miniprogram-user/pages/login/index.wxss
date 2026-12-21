@@ -1,0 +1,18 @@
+.page { min-height: 100vh; padding: 0 36rpx 60rpx; background: #f4f6f5; }
+.hero { padding: 90rpx 0 50rpx; text-align: center; }
+.logo { width: 128rpx; height: 128rpx; margin: 0 auto 24rpx; border-radius: 32rpx; background: #1f6f5c; color: #fff; font-size: 60rpx; line-height: 128rpx; font-weight: 700; }
+.title { font-size: 46rpx; font-weight: 700; color: #16332c; }
+.subtitle { margin-top: 10rpx; font-size: 26rpx; color: #7c8b86; }
+.card { padding: 34rpx; border-radius: 24rpx; background: #fff; box-shadow: 0 6rpx 24rpx rgba(20, 60, 50, .06); }
+.tabs { display: flex; margin-bottom: 30rpx; border-bottom: 2rpx solid #eef1f0; }
+.tab { flex: 1; padding: 18rpx 0; text-align: center; font-size: 30rpx; color: #8a938f; }
+.tab-on { color: #1f6f5c; font-weight: 700; border-bottom: 4rpx solid #1f6f5c; }
+.field { margin-bottom: 26rpx; }
+.field-label { display: block; margin-bottom: 12rpx; font-size: 26rpx; color: #5c6b66; }
+.field-input { height: 88rpx; padding: 0 24rpx; border-radius: 14rpx; background: #f5f7f6; font-size: 30rpx; }
+.error { margin-bottom: 20rpx; padding: 16rpx 20rpx; border-radius: 12rpx; background: #fff1ee; color: #c0492c; font-size: 26rpx; }
+.primary { height: 92rpx; line-height: 92rpx; border-radius: 16rpx; background: #1f6f5c; color: #fff; font-size: 32rpx; font-weight: 600; }
+.hint { margin-top: 24rpx; font-size: 24rpx; line-height: 1.7; color: #8a938f; }
+.backend { margin-top: 36rpx; padding: 24rpx 28rpx; border-radius: 18rpx; background: #e9f2ef; }
+.backend-title { margin-bottom: 10rpx; font-size: 26rpx; font-weight: 600; color: #1f6f5c; }
+.backend-row { font-size: 24rpx; line-height: 1.8; color: #4a655d; }

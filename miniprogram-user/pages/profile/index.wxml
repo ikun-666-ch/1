@@ -1,0 +1,61 @@
+<view class="page">
+  <view class="profile-hero">
+    <view class="avatar">取</view>
+    <view class="profile-meta">
+      <text class="nickname">{{accountReady ? nickname : '正在读取账号…'}}</text>
+      <text class="campus">{{campus}} · 校园代取用户</text>
+      <text wx:if="{{mask}}" class="mask">学号 {{mask}}</text>
+    </view>
+  </view>
+
+  <view wx:if="{{viewState === 'error'}}" class="card">
+    <view class="muted">{{error}}</view>
+    <button class="btn" bindtap="refresh">重新加载</button>
+  </view>
+
+  <view class="stat-row">
+    <view class="stat-item"><text class="stat-num">{{stats.active}}</text><text class="stat-label">进行中</text></view>
+    <view class="stat-sep"></view>
+    <view class="stat-item"><text class="stat-num">{{stats.delivered}}</text><text class="stat-label">待确认</text></view>
+    <view class="stat-sep"></view>
+    <view class="stat-item"><text class="stat-num">{{stats.completed}}</text><text class="stat-label">已完成</text></view>
+    <view class="stat-sep"></view>
+    <view class="stat-item"><text class="stat-num">{{stats.total}}</text><text class="stat-label">总订单</text></view>
+  </view>
+
+  <view wx:if="{{me}}" class="card status-card">
+    <view class="card-title">账号状态（来自 /api/me）</view>
+    <view class="status-line">
+      <text class="status-key">14 位学号</text>
+      <text class="status-val {{me.student_number_set ? 'ok' : 'warn'}}">{{me.student_number_set ? '已填写' : '未填写'}}</text>
+    </view>
+    <view class="status-line">
+      <text class="status-key">手机号验证</text>
+      <text class="status-val {{me.phone_verified ? 'ok' : 'warn'}}">{{me.phone_verified ? '已验证 · 可下单' : '未验证 · 不可下单'}}</text>
+    </view>
+    <view class="status-line">
+      <text class="status-key">绑定手机号</text>
+      <text class="status-val">{{me.phone_masked || '未绑定'}}</text>
+    </view>
+    <view class="status-line">
+      <text class="status-key">短信服务</text>
+      <text class="status-val">{{me.sms_enabled ? '已启用' : '未启用'}}</text>
+    </view>
+    <button wx:if="{{!me.student_number_set || !me.phone_verified}}" class="btn" bindtap="goAccount">去完善账号信息</button>
+  </view>
+
+  <view wx:for="{{menuGroups}}" wx:key="key" class="card menu-card">
+    <view wx:for="{{item.items}}" wx:for-item="entry" wx:key="key" class="menu-row" hover-class="menu-press" data-path="{{entry.path}}" data-filter="{{entry.filter}}" bindtap="handleMenuTap">
+      <text class="menu-text">{{entry.text}}</text>
+      <text class="menu-arrow">›</text>
+    </view>
+  </view>
+
+  <view class="about-card">
+    <text class="about-title">野猪代取 · 真实数据版</text>
+    <text class="about-text">基于动态路径规划算法的智能校园快递代取系统 · 微信小程序用户端。下单、查看配送进度、确认收货均对接线上服务，取件点为菜鸟驿站 / 顺丰 / 京东，送达点来自校园真实点位库。</text>
+    <text wx:if="{{backend}}" class="about-text">后端：{{backend.status}} · {{backend.data_mode}} · {{backend.language}} · {{backend.database}}</text>
+  </view>
+
+  <button class="logout" bindtap="logout">退出登录</button>
+</view>
