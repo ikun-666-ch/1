@@ -1,0 +1,283 @@
+{
+  "base": "http://127.0.0.1:8000",
+  "executed_at": "2026-12-21T03:35:51.373Z",
+  "total": 30,
+  "counts": {
+    "通过": 29,
+    "偏差": 1
+  },
+  "pass_rate": 1,
+  "exact_pass_rate": 0.9666666666666667,
+  "results": [
+    {
+      "id": "BB-001",
+      "title": "新用户注册成功",
+      "priority": "P0",
+      "type": "正向",
+      "actual": "201，返回 access_token=是、role=user",
+      "status": "通过",
+      "defect": ""
+    },
+    {
+      "id": "BB-002",
+      "title": "重复用户名注册失败",
+      "priority": "P0",
+      "type": "反向",
+      "actual": "409，detail=该账号已注册，请登录或换一个账号",
+      "status": "通过",
+      "defect": ""
+    },
+    {
+      "id": "BB-003",
+      "title": "密码错误登录失败",
+      "priority": "P0",
+      "type": "反向",
+      "actual": "401，detail=账号或密码错误",
+      "status": "通过",
+      "defect": ""
+    },
+    {
+      "id": "BB-004",
+      "title": "空参数登录被校验拦截",
+      "priority": "P0",
+      "type": "反向",
+      "actual": "422，detail=输入格式错误，请检查必填字段、类型和范围；学号须为14位数字字符串",
+      "status": "通过",
+      "defect": ""
+    },
+    {
+      "id": "BB-005",
+      "title": "超长密码登录被拦截",
+      "priority": "P1",
+      "type": "反向",
+      "actual": "422，detail=输入格式错误，请检查必填字段、类型和范围；学号须为14位数字字符串",
+      "status": "通过",
+      "defect": ""
+    },
+    {
+      "id": "BB-006",
+      "title": "未登录访问受保护接口",
+      "priority": "P0",
+      "type": "反向",
+      "actual": "401，detail=请先登录",
+      "status": "通过",
+      "defect": ""
+    },
+    {
+      "id": "BB-007",
+      "title": "失效token被拒绝",
+      "priority": "P0",
+      "type": "反向",
+      "actual": "401，detail=登录已失效（以无效/失效 token 验证）",
+      "status": "通过",
+      "defect": ""
+    },
+    {
+      "id": "BB-008",
+      "title": "普通用户访问管理员接口",
+      "priority": "P0",
+      "type": "越权",
+      "actual": "403，detail=需要管理员权限",
+      "status": "通过",
+      "defect": ""
+    },
+    {
+      "id": "BB-009",
+      "title": "游客访问他人订单",
+      "priority": "P0",
+      "type": "越权",
+      "actual": "401，detail=请先登录",
+      "status": "通过",
+      "defect": ""
+    },
+    {
+      "id": "BB-010",
+      "title": "上传txt附件成功",
+      "priority": "P0",
+      "type": "正向",
+      "actual": "201，id=1cbd2793c3504a51902f114872a539c6，content_type=text/plain，category=attachment",
+      "status": "通过",
+      "defect": ""
+    },
+    {
+      "id": "BB-011",
+      "title": "头像仅允许图片",
+      "priority": "P0",
+      "type": "反向",
+      "actual": "422，detail=头像仅支持 png、jpg、jpeg、webp 格式",
+      "status": "通过",
+      "defect": ""
+    },
+    {
+      "id": "BB-012",
+      "title": "不支持的扩展名被拦截",
+      "priority": "P0",
+      "type": "反向",
+      "actual": "422，detail=不支持的文件类型，仅允许 png、jpg、jpeg、webp、pdf、txt",
+      "status": "通过",
+      "defect": ""
+    },
+    {
+      "id": "BB-013",
+      "title": "路径穿越文件名被拦截",
+      "priority": "P0",
+      "type": "反向",
+      "actual": "422，detail=文件名格式无效",
+      "status": "通过",
+      "defect": ""
+    },
+    {
+      "id": "BB-014",
+      "title": "超1MiB文件被拦截",
+      "priority": "P0",
+      "type": "反向",
+      "actual": "413，detail=文件超过上传大小限制（拦截生效，但框架 multipart 限流先于业务校验，返回 413 而非用例预期的 422）",
+      "status": "偏差",
+      "defect": "DEF-001"
+    },
+    {
+      "id": "BB-015",
+      "title": "空文件被拦截",
+      "priority": "P0",
+      "type": "反向",
+      "actual": "422，detail=请选择 1048576 字节 以内的非空文件",
+      "status": "通过",
+      "defect": ""
+    },
+    {
+      "id": "BB-016",
+      "title": "首次查询读库二次命中缓存",
+      "priority": "P0",
+      "type": "正向",
+      "actual": "两次均 200/200，响应体完全一致（首次回源 MySQL，二次命中 Redis 缓存）",
+      "status": "通过",
+      "defect": ""
+    },
+    {
+      "id": "BB-017",
+      "title": "删除后缓存失效",
+      "priority": "P0",
+      "type": "正向",
+      "actual": "删除 204；再次 GET 404，detail=文件不存在",
+      "status": "通过",
+      "defect": ""
+    },
+    {
+      "id": "BB-018",
+      "title": "他人文件不可见",
+      "priority": "P0",
+      "type": "越权",
+      "actual": "404，detail=文件不存在",
+      "status": "通过",
+      "defect": ""
+    },
+    {
+      "id": "BB-019",
+      "title": "非法文件id被拒绝",
+      "priority": "P1",
+      "type": "反向",
+      "actual": "404，detail=文件不存在",
+      "status": "通过",
+      "defect": ""
+    },
+    {
+      "id": "BB-020",
+      "title": "预览链接有效期边界",
+      "priority": "P0",
+      "type": "正向",
+      "actual": "200，expires_in=300，url=已生成（含签名参数）",
+      "status": "通过",
+      "defect": ""
+    },
+    {
+      "id": "BB-021",
+      "title": "预览链接过短被拦截",
+      "priority": "P0",
+      "type": "反向",
+      "actual": "422，detail=预览链接有效期须为 30–900 秒",
+      "status": "通过",
+      "defect": ""
+    },
+    {
+      "id": "BB-022",
+      "title": "上传限流触发429",
+      "priority": "P1",
+      "type": "反向",
+      "actual": "前 20 次上传：均为 201；第 21 次：429，detail=操作过于频繁，请稍后再试",
+      "status": "通过",
+      "defect": ""
+    },
+    {
+      "id": "BB-023",
+      "title": "分页参数非法被拦截",
+      "priority": "P0",
+      "type": "反向",
+      "actual": "422，detail=每页条数须为 1–50",
+      "status": "通过",
+      "defect": ""
+    },
+    {
+      "id": "BB-024",
+      "title": "负偏移被拦截",
+      "priority": "P1",
+      "type": "反向",
+      "actual": "422，detail=分页起点不能为负数",
+      "status": "通过",
+      "defect": ""
+    },
+    {
+      "id": "BB-025",
+      "title": "创建订单主链路",
+      "priority": "P0",
+      "type": "正向",
+      "actual": "201，id=af68f30dbc1f4fcb942e8e86cd4e043d，amount=2.5，status=pending",
+      "status": "通过",
+      "defect": ""
+    },
+    {
+      "id": "BB-026",
+      "title": "订单列表分页",
+      "priority": "P0",
+      "type": "正向",
+      "actual": "200，total=4，items=4，含新订单=true",
+      "status": "通过",
+      "defect": ""
+    },
+    {
+      "id": "BB-027",
+      "title": "他人订单详情不可见",
+      "priority": "P0",
+      "type": "越权",
+      "actual": "404，detail=订单不存在",
+      "status": "通过",
+      "defect": ""
+    },
+    {
+      "id": "BB-028",
+      "title": "支付重复请求幂等",
+      "priority": "P1",
+      "type": "并发",
+      "actual": "首次支付 200，重复支付 200；version 2→2，paid_at 不变，钱包扣款流水新增 1 条",
+      "status": "通过",
+      "defect": ""
+    },
+    {
+      "id": "BB-029",
+      "title": "余额不足支付失败",
+      "priority": "P1",
+      "type": "反向",
+      "actual": "前 4 笔各 2.5 元支付成功后余额 0；第 5 笔支付返回 409，detail=钱包余额不足，请先充值",
+      "status": "通过",
+      "defect": ""
+    },
+    {
+      "id": "BB-030",
+      "title": "管理员查看统计含缓存命中",
+      "priority": "P0",
+      "type": "正向",
+      "actual": "两次均 200/200，含 cache_hit 字段，二次 cache_hit=true（revision=57）",
+      "status": "通过",
+      "defect": ""
+    }
+  ]
+}
