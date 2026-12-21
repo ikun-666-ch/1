@@ -30,5 +30,36 @@
     <plugins>
     <plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId></plugin>
     <plugin><groupId>org.codehaus.mojo</groupId><artifactId>exec-maven-plugin</artifactId><version>3.5.0</version></plugin>
+    <!-- Day6: JaCoCo coverage. Report is generated on every test run; the 95% gate is checked on verify. -->
+    <plugin>
+      <groupId>org.jacoco</groupId>
+      <artifactId>jacoco-maven-plugin</artifactId>
+      <version>0.8.13</version>
+      <executions>
+        <execution><id>prepare-agent</id><goals><goal>prepare-agent</goal></goals></execution>
+        <execution><id>report</id><phase>test</phase><goals><goal>report</goal></goals></execution>
+        <execution>
+          <id>check-95</id><phase>verify</phase><goals><goal>check</goal></goals>
+          <configuration>
+            <rules><rule>
+              <element>CLASS</element>
+              <includes>
+                <include>cn.qinghe.campus.storage.FilePolicy</include>
+                <include>cn.qinghe.campus.storage.FileService</include>
+                <include>cn.qinghe.campus.cache.FileMetaCache</include>
+                <include>cn.qinghe.campus.cache.FileRateLimiter</include>
+                <include>cn.qinghe.campus.cache.RedisTool</include>
+                <include>cn.qinghe.campus.api.AggregateCache</include>
+                <include>cn.qinghe.campus.business.Pricing</include>
+              </includes>
+              <limits>
+                <limit><counter>LINE</counter><value>COVEREDRATIO</value><minimum>0.95</minimum></limit>
+                <limit><counter>BRANCH</counter><value>COVEREDRATIO</value><minimum>0.95</minimum></limit>
+              </limits>
+            </rule></rules>
+          </configuration>
+        </execution>
+      </executions>
+    </plugin>
   </plugins></build>
 </project>

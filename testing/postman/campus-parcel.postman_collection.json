@@ -1,0 +1,177 @@
+{
+  "info": {
+    "name": "野猪代取 · 接口测试集 (Day6)",
+    "description": "导入 Postman 后使用：设置变量 baseUrl / userToken / adminToken / riderToken / fileId / orderId。覆盖注册登录、增删改查、参数校验、角色权限、异常返回、MinIO 上传与 Redis 缓存接口。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "baseUrl", "value": "http://127.0.0.1:8000"},
+    {"key": "userToken", "value": ""},
+    {"key": "adminToken", "value": ""},
+    {"key": "riderToken", "value": ""},
+    {"key": "fileId", "value": ""},
+    {"key": "orderId", "value": ""}
+  ],
+  "item": [
+    {
+      "name": "01 注册登录与鉴权",
+      "item": [
+        {
+          "name": "健康检查",
+          "request": {"method": "GET", "header": [], "url": {"raw": "{{baseUrl}}/health", "host": ["{{baseUrl}}"], "path": ["health"]}},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('health 200', () => pm.response.to.have.status(200));"]}}]
+        },
+        {
+          "name": "注册（正例）",
+          "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\"username\":\"qa_{{$timestamp}}\",\"password\":\"Qa-2026-test\"}"},
+            "url": {"raw": "{{baseUrl}}/api/auth/register", "host": ["{{baseUrl}}"], "path": ["api", "auth", "register"]}},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('注册 201', () => pm.response.to.have.status(201));", "pm.collectionVariables.set('userToken', pm.response.json().access_token);"]}}]
+        },
+        {
+          "name": "登录（正例）",
+          "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\"username\":\"qa_user\",\"password\":\"Qa-2026-test\"}"},
+            "url": {"raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"]}},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('登录 200 且返回 token', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().access_token).to.be.a('string'); });"]}}]
+        },
+        {
+          "name": "登录（反向：错误密码 → 401）",
+          "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\"username\":\"qa_user\",\"password\":\"wrong-password\"}"},
+            "url": {"raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"]}},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('401', () => pm.response.to.have.status(401));"]}}]
+        },
+        {
+          "name": "登录（反向：空用户名 → 422 参数校验）",
+          "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\"username\":\"\",\"password\":\"x\"}"},
+            "url": {"raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"]}},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('422', () => pm.response.to.have.status(422));"]}}]
+        },
+        {
+          "name": "未登录访问受保护接口 → 401",
+          "request": {"method": "GET", "header": [], "url": {"raw": "{{baseUrl}}/api/me", "host": ["{{baseUrl}}"], "path": ["api", "me"]}},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('401', () => pm.response.to.have.status(401));"]}}]
+        },
+        {
+          "name": "普通用户访问管理员接口 → 403（越权）",
+          "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{userToken}}"}],
+            "url": {"raw": "{{baseUrl}}/api/admin/stats", "host": ["{{baseUrl}}"], "path": ["api", "admin", "stats"]}},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('403 越权被拒', () => pm.response.to.have.status(403));"]}}]
+        }
+      ]
+    },
+    {
+      "name": "02 文件管理（MinIO 上传 + Redis 缓存）",
+      "item": [
+        {
+          "name": "上传文件（正例）",
+          "request": {"method": "POST", "header": [{"key": "Authorization", "value": "Bearer {{userToken}}"}],
+            "body": {"mode": "formdata", "formdata": [
+              {"key": "file", "type": "file", "src": "README.md"},
+              {"key": "category", "type": "text", "value": "attachment"}
+            ]},
+            "url": {"raw": "{{baseUrl}}/api/files", "host": ["{{baseUrl}}"], "path": ["api", "files"]}},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('201 且返回 id', () => { pm.response.to.have.status(201); pm.collectionVariables.set('fileId', pm.response.json().data.id); });"]}}]
+        },
+        {
+          "name": "上传（反向：头像用 pdf → 422）",
+          "request": {"method": "POST", "header": [{"key": "Authorization", "value": "Bearer {{userToken}}"}],
+            "body": {"mode": "formdata", "formdata": [
+              {"key": "file", "type": "file", "src": "README.md"},
+              {"key": "category", "type": "text", "value": "avatar"}
+            ]},
+            "url": {"raw": "{{baseUrl}}/api/files", "host": ["{{baseUrl}}"], "path": ["api", "files"]}},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('422', () => pm.response.to.have.status(422));"]}}]
+        },
+        {
+          "name": "文件列表（分页 + 分类，命中缓存）",
+          "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{userToken}}"}],
+            "url": {"raw": "{{baseUrl}}/api/files?limit=20&offset=0&category=attachment", "host": ["{{baseUrl}}"], "path": ["api", "files"], "query": [
+              {"key": "limit", "value": "20"}, {"key": "offset", "value": "0"}, {"key": "category", "value": "attachment"}]}},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('200 且含 total', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().data.total).to.be.a('number'); });"]}}]
+        },
+        {
+          "name": "列表（反向：limit=0 → 422）",
+          "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{userToken}}"}],
+            "url": {"raw": "{{baseUrl}}/api/files?limit=0&offset=0", "host": ["{{baseUrl}}"], "path": ["api", "files"], "query": [{"key": "limit", "value": "0"}, {"key": "offset", "value": "0"}]}},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('422', () => pm.response.to.have.status(422));"]}}]
+        },
+        {
+          "name": "元数据查询（首次读库，二次命中 Redis 缓存）",
+          "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{userToken}}"}],
+            "url": {"raw": "{{baseUrl}}/api/files/{{fileId}}", "host": ["{{baseUrl}}"], "path": ["api", "files", "{{fileId}}"]}},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('200', () => pm.response.to.have.status(200));"]}}]
+        },
+        {
+          "name": "元数据查询（反向：非法 id → 404）",
+          "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{userToken}}"}],
+            "url": {"raw": "{{baseUrl}}/api/files/not-a-valid-id", "host": ["{{baseUrl}}"], "path": ["api", "files", "not-a-valid-id"]}},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('404', () => pm.response.to.have.status(404));"]}}]
+        },
+        {
+          "name": "预览链接（缓存 + 限流接口，seconds 边界）",
+          "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{userToken}}"}],
+            "url": {"raw": "{{baseUrl}}/api/files/{{fileId}}/preview-url?seconds=300", "host": ["{{baseUrl}}"], "path": ["api", "files", "{{fileId}}", "preview-url"], "query": [{"key": "seconds", "value": "300"}]}},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('200 且返回 url', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().data.url).to.be.a('string'); });"]}}]
+        },
+        {
+          "name": "预览链接（反向：seconds=10 → 422）",
+          "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{userToken}}"}],
+            "url": {"raw": "{{baseUrl}}/api/files/{{fileId}}/preview-url?seconds=10", "host": ["{{baseUrl}}"], "path": ["api", "files", "{{fileId}}", "preview-url"], "query": [{"key": "seconds", "value": "10"}]}},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('422', () => pm.response.to.have.status(422));"]}}]
+        },
+        {
+          "name": "下载文件（校验 nosniff / no-store 头）",
+          "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{userToken}}"}],
+            "url": {"raw": "{{baseUrl}}/api/files/{{fileId}}/download", "host": ["{{baseUrl}}"], "path": ["api", "files", "{{fileId}}", "download"]}},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('下载头安全', () => { pm.response.to.have.status(200); pm.response.to.have.header('X-Content-Type-Options', 'nosniff'); pm.response.to.have.header('Cache-Control', 'private, no-store'); });"]}}]
+        },
+        {
+          "name": "删除文件（204）",
+          "request": {"method": "DELETE", "header": [{"key": "Authorization", "value": "Bearer {{userToken}}"}],
+            "url": {"raw": "{{baseUrl}}/api/files/{{fileId}}", "host": ["{{baseUrl}}"], "path": ["api", "files", "{{fileId}}"]}},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('204', () => pm.response.to.have.status(204));"]}}]
+        }
+      ]
+    },
+    {
+      "name": "03 订单增删改查与角色权限",
+      "item": [
+        {
+          "name": "报价（正例）",
+          "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "Authorization", "value": "Bearer {{userToken}}"}],
+            "body": {"mode": "raw", "raw": "{\"pickup_poi_id\":\"P1\",\"delivery_poi_id\":\"D1\"}"},
+            "url": {"raw": "{{baseUrl}}/api/customer/orders/quote", "host": ["{{baseUrl}}"], "path": ["api", "customer", "orders", "quote"]}},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('200', () => pm.response.to.have.status(200));"]}}]
+        },
+        {
+          "name": "创建订单（正例）",
+          "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "Authorization", "value": "Bearer {{userToken}}"}],
+            "body": {"mode": "raw", "raw": "{\"pickup_poi_id\":\"P1\",\"delivery_poi_id\":\"D1\"}"},
+            "url": {"raw": "{{baseUrl}}/api/customer/orders", "host": ["{{baseUrl}}"], "path": ["api", "customer", "orders"]}},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('201', () => pm.response.to.have.status(201));"]}}]
+        },
+        {
+          "name": "订单列表（分页）",
+          "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{userToken}}"}],
+            "url": {"raw": "{{baseUrl}}/api/customer/orders?limit=20&offset=0", "host": ["{{baseUrl}}"], "path": ["api", "customer", "orders"], "query": [{"key": "limit", "value": "20"}, {"key": "offset", "value": "0"}]}},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('200', () => pm.response.to.have.status(200));"]}}]
+        },
+        {
+          "name": "订单详情（越权：他人订单 → 404/403）",
+          "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{riderToken}}"}],
+            "url": {"raw": "{{baseUrl}}/api/customer/orders/{{orderId}}", "host": ["{{baseUrl}}"], "path": ["api", "customer", "orders", "{{orderId}}"]}},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('非本人不可见', () => pm.expect([403,404]).to.include(pm.response.code));"]}}]
+        },
+        {
+          "name": "管理端统计（管理员正例）",
+          "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{adminToken}}"}],
+            "url": {"raw": "{{baseUrl}}/api/admin/stats", "host": ["{{baseUrl}}"], "path": ["api", "admin", "stats"]}},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('200 且含缓存命中标记', () => { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.have.property('cache_hit'); });"]}}]
+        }
+      ]
+    }
+  ]
+}
