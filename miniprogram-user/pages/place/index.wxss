@@ -1,0 +1,42 @@
+.page { box-sizing: border-box; min-height: 100vh; padding: 32rpx 28rpx 80rpx; }
+
+.step-bar { display: flex; align-items: center; padding: 0 12rpx 28rpx; }
+.step { display: flex; flex-direction: column; align-items: center; font-size: 22rpx; color: #a3aba7; }
+.step-dot {
+  width: 44rpx; height: 44rpx; border-radius: 50%; background: #e6ebe9; color: #8a938f;
+  display: flex; align-items: center; justify-content: center; font-size: 24rpx; font-weight: 600; margin-bottom: 8rpx;
+}
+.step-done { color: #1f6f5c; }
+.step-done .step-dot { background: #1f6f5c; color: #fff; }
+.step-line { flex: 1; height: 2rpx; background: #e6ebe9; margin: 0 8rpx 30rpx; }
+
+.card { background: #fff; border-radius: 24rpx; padding: 32rpx; margin-bottom: 24rpx; box-shadow: 0 6rpx 24rpx rgba(31,111,92,0.06); }
+.section { font-size: 32rpx; font-weight: 600; margin-bottom: 24rpx; }
+
+.point-row { display: flex; align-items: center; padding: 8rpx 0; }
+.pin { width: 40rpx; height: 40rpx; border-radius: 12rpx; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 24rpx; color: #fff; margin-right: 18rpx; }
+.pin-from { background: #e79b45; }
+.pin-to { background: #1f6f5c; }
+.point-name { flex: 1; font-size: 28rpx; color: #2a302d; }
+.placeholder { color: #a3aba7; }
+.chevron { color: #b7bfbb; font-size: 36rpx; }
+.point-sep { height: 1rpx; background: #f0f2f1; margin: 12rpx 0 12rpx 58rpx; }
+
+.field-label { font-size: 26rpx; color: #5c6b64; margin: 8rpx 0 12rpx; }
+.note-label { margin-top: 28rpx; }
+.field { width: 100%; box-sizing: border-box; background: #f6f8f7; border-radius: 14rpx; padding: 22rpx 24rpx; font-size: 28rpx; color: #2a302d; }
+.textarea { min-height: 120rpx; line-height: 1.6; }
+
+.fare-card { padding-bottom: 28rpx; }
+.fare-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24rpx; }
+.fare-caption { font-size: 26rpx; color: #8a938f; }
+.fare-amount { margin-top: 8rpx; font-size: 52rpx; font-weight: 700; color: #d17b26; }
+.currency { font-size: 28rpx; margin-right: 4rpx; }
+.fare-hint { margin-top: 8rpx; font-size: 28rpx; color: #a3aba7; }
+.distance { font-size: 24rpx; color: #8a938f; background: #f2f5f4; padding: 8rpx 16rpx; border-radius: 999rpx; }
+.error { font-size: 24rpx; color: #d64545; margin-bottom: 16rpx; }
+.submit-btn { width: 100%; height: 88rpx; line-height: 88rpx; background: #1f6f5c; color: #fff; font-size: 32rpx; font-weight: 600; border: none; }
+.submit-btn[disabled] { background: #c9d6d1; }
+.fare-tip { margin-top: 18rpx; font-size: 22rpx; color: #a3aba7; line-height: 1.6; }
+
+.link-btn { background: transparent; color: #1f6f5c; font-size: 28rpx; margin-top: 8rpx; }
