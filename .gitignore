@@ -28,3 +28,7 @@ xcuserdata/
 .vscode/
 *.iml
 *.log
+
+# Test execution artifacts (local-only tokens / temp fixtures)
+testing/jmeter/results/upload-tokens.csv
+testing/selenium/screenshots/_fixtures/
