@@ -1,0 +1,52 @@
+<view class="page">
+  <view class="step-bar">
+    <view class="step step-done"><text class="step-dot">1</text><text>填写信息</text></view>
+    <view class="step-line"></view>
+    <view class="step step-done"><text class="step-dot">2</text><text>骑手接单</text></view>
+    <view class="step-line"></view>
+    <view class="step"><text class="step-dot">3</text><text>确认收货</text></view>
+  </view>
+
+  <view class="card">
+    <view class="section">取送地点</view>
+    <picker range="{{pickupNames}}" value="{{pickupIndex}}" data-field="pickupIndex" bindchange="selectPoint">
+      <view class="point-row">
+        <text class="pin pin-from">取</text>
+        <text class="point-name {{pickupIndex < 0 ? 'placeholder' : ''}}">{{pickupIndex < 0 ? '选择取件点（菜鸟驿站 / 顺丰 / 京东）' : pickups[pickupIndex].name}}</text>
+        <text class="chevron">›</text>
+      </view>
+    </picker>
+    <view class="point-sep"></view>
+    <picker range="{{deliveryNames}}" value="{{deliveryIndex}}" data-field="deliveryIndex" bindchange="selectPoint">
+      <view class="point-row">
+        <text class="pin pin-to">送</text>
+        <text class="point-name {{deliveryIndex < 0 ? 'placeholder' : ''}}">{{deliveryIndex < 0 ? '选择送达点（校内点位）' : deliveries[deliveryIndex].name}}</text>
+        <text class="chevron">›</text>
+      </view>
+    </picker>
+  </view>
+
+  <view class="card">
+    <view class="section">包裹信息</view>
+    <view class="field-label">取件码</view>
+    <input class="field" placeholder="输入驿站取件码，如 8821" maxlength="40" value="{{pickupCode}}" data-field="pickupCode" bindinput="input" />
+    <view class="field-label note-label">配送备注（选填）</view>
+    <textarea class="field textarea" auto-height placeholder="例如楼栋入口、交接位置、是否需要电话联系" maxlength="200" value="{{note}}" data-field="note" bindinput="input" />
+  </view>
+
+  <view class="card fare-card">
+    <view class="fare-row">
+      <view>
+        <view class="fare-caption">预计配送费（服务端计价）</view>
+        <view wx:if="{{quote}}" class="fare-amount"><text class="currency">¥</text>{{quote.amount}}</view>
+        <view wx:else class="fare-hint">{{quoting ? '正在向服务端询价…' : '选择取送点后自动计算'}}</view>
+      </view>
+      <view wx:if="{{quote}}" class="distance">约 {{quote.distance_meters}} 米</view>
+    </view>
+    <view wx:if="{{error}}" class="error">{{error}}</view>
+    <button class="submit-btn" loading="{{busy}}" disabled="{{busy || !quote}}" bindtap="create">提交订单</button>
+    <view class="fare-tip">真实计价：由后端按校园路网最短距离与计价规则计算（基础费 + 超出距离阶梯费），客户端只提交取送点，不传金额。</view>
+  </view>
+
+  <button class="link-btn" bindtap="goOrders">查看我的订单</button>
+</view>

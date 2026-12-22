@@ -1,0 +1,81 @@
+<view class="page">
+  <view class="hero">
+    <view class="hero-top">
+      <text class="brand">🐗 野猪代取</text>
+      <text class="campus">{{campus}}</text>
+    </view>
+    <view class="hero-title">取快递，交给野猪</view>
+    <view class="hero-sub">顺路接单 · 动态路径规划 · 全程可追踪</view>
+    <button class="hero-cta" bindtap="goPlace">立即下单</button>
+  </view>
+
+  <view class="stat-row">
+    <view class="stat-item"><text class="stat-num">{{stats.active}}</text><text class="stat-label">进行中</text></view>
+    <view class="stat-sep"></view>
+    <view class="stat-item"><text class="stat-num">{{stats.completed}}</text><text class="stat-label">已完成</text></view>
+    <view class="stat-sep"></view>
+    <view class="stat-item"><text class="stat-num">{{stats.total}}</text><text class="stat-label">总订单</text></view>
+  </view>
+
+  <view class="quick-grid">
+    <view class="quick-item" bindtap="goPlace">
+      <view class="quick-icon quick-new">＋</view>
+      <text class="quick-label">发代取</text>
+    </view>
+    <view class="quick-item" bindtap="goOrders">
+      <view class="quick-icon quick-list">≡</view>
+      <text class="quick-label">我的订单</text>
+    </view>
+    <view class="quick-item" bindtap="goOrders">
+      <view class="quick-icon quick-track">◎</view>
+      <text class="quick-label">配送进度</text>
+    </view>
+    <view class="quick-item" bindtap="goAccount">
+      <view class="quick-icon quick-price">✓</view>
+      <text class="quick-label">账号设置</text>
+    </view>
+  </view>
+
+  <view wx:if="{{viewState === 'error'}}" class="empty-card">
+    <view class="empty-icon">!</view>
+    <view class="empty-text">{{error}}</view>
+    <button class="empty-btn" bindtap="refresh">重新加载</button>
+  </view>
+
+  <block wx:if="{{viewState === 'ready'}}">
+  <view class="section-head">
+    <text class="section-title">进行中的订单</text>
+    <text class="section-more" bindtap="goOrders">查看全部 ›</text>
+  </view>
+
+  <view wx:if="{{!activeOrders.length}}" class="empty-card">
+    <view class="empty-icon">📦</view>
+    <view class="empty-text">暂无进行中的订单</view>
+    <button class="empty-btn" bindtap="goPlace">去下单</button>
+  </view>
+
+  <view wx:for="{{activeOrders}}" wx:key="id" class="order-card" hover-class="card-press" data-id="{{item.id}}" bindtap="openOrder">
+    <view class="order-top">
+      <text class="pill {{item.status === 'delivered' ? 'pill-warm' : ''}}">{{item.label}}</text>
+      <text class="amount">¥{{item.amount}}</text>
+    </view>
+    <view class="route">
+      <view class="route-line"><text class="pin pin-from">取</text><text class="route-name">{{item.pickup_name}}</text></view>
+      <view class="route-line"><text class="pin pin-to">送</text><text class="route-name">{{item.delivery_name}}</text></view>
+    </view>
+    <view class="order-foot">
+      <text class="order-id">单号 {{item.id}}</text>
+      <text class="order-action">{{item.action}} ›</text>
+    </view>
+  </view>
+  </block>
+
+  <view wx:if="{{viewState === 'loading'}}" class="empty-card">
+    <view class="empty-text">正在读取真实订单数据…</view>
+  </view>
+
+  <view class="tip-card">
+    <text class="tip-title">使用说明</text>
+    <text class="tip-text">对接课程项目线上服务（Java 21 + MySQL 8.4，真实数据）。取件点固定为菜鸟驿站、顺丰、京东三个校内快递点，送达点取自校园真实点位库；价格由服务端按路网距离计算，配送进度来自订单跟踪接口。</text>
+  </view>
+</view>

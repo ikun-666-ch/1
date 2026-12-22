@@ -1,0 +1,42 @@
+<view class="page">
+  <view class="card">
+    <view class="card-title">账号状态</view>
+    <view wx:if="{{me}}">
+      <view class="row"><text>昵称</text><text>{{me.display_name}}</text></view>
+      <view class="row"><text>校区</text><text>{{me.campus}}</text></view>
+      <view class="row"><text>14 位学号</text><text class="{{me.student_number_set ? 'ok' : 'warn'}}">{{me.student_number_set ? '已填写' : '未填写'}}</text></view>
+      <view class="row"><text>手机号验证</text><text class="{{me.phone_verified ? 'ok' : 'warn'}}">{{me.phone_verified ? '已验证' : '未验证'}}</text></view>
+      <view class="row"><text>学籍认证</text><text>{{me.campus_student_verified ? '已认证' : '人工审核制'}}</text></view>
+    </view>
+    <view wx:else class="muted">正在读取真实账号信息…</view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">第一步 · 填写 14 位学号</view>
+    <view class="desc">后端要求先填写学号才能查询校园取送点。</view>
+    <input class="input" placeholder="14 位数字学号" value="{{studentNumber}}" data-field="studentNumber" bindinput="input" />
+    <button class="btn" disabled="{{busy}}" bindtap="saveStudent">保存学号</button>
+  </view>
+
+  <view class="card">
+    <view class="card-title">第二步 · 验证手机号</view>
+    <view class="desc">下单前必须验证手机号：滑块对齐 → 接收短信 → 填写验证码。</view>
+    <input class="input" placeholder="手机号" type="number" value="{{phone}}" data-field="phone" bindinput="input" />
+    <button class="btn btn-ghost" disabled="{{busy}}" bindtap="getChallenge">获取滑块验证</button>
+
+    <view wx:if="{{background}}" class="slider-box">
+      <image class="slider-bg" src="{{background}}" mode="widthFix" />
+      <image class="slider-piece" src="{{piece}}" style="left: {{position}}px" />
+      <slider min="0" max="244" value="{{position}}" block-size="20" bindchanging="move" bindchange="move" />
+      <button class="btn" disabled="{{busy}}" bindtap="sendCode">发送短信验证码</button>
+    </view>
+
+    <input class="input" placeholder="6 位短信验证码" type="number" value="{{code}}" data-field="code" bindinput="input" />
+    <button class="btn" disabled="{{busy}}" bindtap="bindPhone">完成手机号验证</button>
+  </view>
+
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view wx:if="{{feedback}}" class="feedback">{{feedback}}</view>
+
+  <button class="logout" bindtap="logout">退出登录</button>
+</view>

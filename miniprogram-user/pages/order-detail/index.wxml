@@ -1,0 +1,85 @@
+<view class="page" wx:if="{{viewState === 'ready' && order}}">
+  <!-- 状态面板 + 配送进度时间轴（阶段由真实订单状态计算） -->
+  <view class="status-panel {{order.status === 'cancelled' || order.payment_status === 'refunded' ? 'status-closed' : ''}}">
+    <view class="status-caption">订单状态</view>
+    <view class="status-title">{{order.label}}</view>
+    <view wx:if="{{stage >= 0}}" class="progress">
+      <view wx:for="{{progressLabels}}" wx:key="*this" class="progress-step {{index <= stage ? 'step-done' : ''}}">
+        <view class="progress-track">
+          <view class="progress-dot {{index === stage ? 'dot-current' : ''}}"></view>
+        </view>
+        <text class="progress-label {{index <= stage ? 'label-done' : ''}}">{{item}}</text>
+      </view>
+    </view>
+    <view wx:else class="closed-hint">该订单已结束</view>
+  </view>
+
+  <!-- 配送信息 -->
+  <view class="card">
+    <view class="section">配送信息</view>
+    <view class="route-line"><text class="pin pin-from">取</text><text class="route-name">{{order.pickup_name}}</text></view>
+    <view class="route-line"><text class="pin pin-to">送</text><text class="route-name">{{order.delivery_name}}</text></view>
+    <view class="detail-row"><text class="detail-key">取件码</text><text class="detail-val" selectable>{{order.pickup_code || '—'}}</text></view>
+    <view wx:if="{{order.note}}" class="detail-row"><text class="detail-key">备注</text><text class="detail-val">{{order.note}}</text></view>
+    <view class="detail-row"><text class="detail-key">订单金额</text><text class="detail-val amount">¥{{order.amount}}</text></view>
+    <view class="detail-row"><text class="detail-key">支付状态</text><text class="detail-val">{{order.payment_status === 'paid' ? '已支付' : (order.payment_status === 'refunded' ? '已退款' : '待支付')}}</text></view>
+    <view class="detail-row"><text class="detail-key">下单时间</text><text class="detail-val">{{order.placedAt}}</text></view>
+    <view class="detail-row"><text class="detail-key">订单号</text><text class="detail-val orderid">{{order.id}}</text></view>
+  </view>
+
+  <!-- 真实进度：后端 order_events 事件流水 -->
+  <view class="card">
+    <view class="section">配送进度</view>
+    <view wx:if="{{events.length}}" class="timeline">
+      <view wx:for="{{events}}" wx:key="index" class="event {{index === 0 ? 'event-latest' : ''}}">
+        <view class="event-dot"></view>
+        <view class="event-body">
+          <text class="event-label">{{item.label}}</text>
+          <text wx:if="{{item.reason}}" class="event-reason">{{item.reason}}</text>
+          <text class="event-time">{{item.time}}</text>
+        </view>
+      </view>
+    </view>
+    <view wx:else class="muted">暂无进度事件</view>
+    <view class="event-tip">进度由服务端订单事件实时生成，下拉页面或点击「刷新进度」可更新。</view>
+  </view>
+
+  <!-- 骑手位置与动态路径规划参考路径 -->
+  <view wx:if="{{courierVisible || pathReady}}" class="card">
+    <view class="section">配送地图</view>
+    <view wx:if="{{courierVisible}}" class="courier-row">
+      <view class="courier-avatar">骑</view>
+      <view class="courier-info">
+        <text class="courier-name">{{order.courier.display_name}}</text>
+        <text class="courier-tip">正在为你配送，位置由骑手端实时上报</text>
+      </view>
+    </view>
+    <map class="route-map" longitude="{{centerLng}}" latitude="{{centerLat}}" markers="{{markers}}" polyline="{{polyline}}" scale="16" show-location></map>
+    <view wx:if="{{trackNote}}" class="map-note">{{trackNote}}</view>
+    <view wx:else class="map-note">取送点来自校园真实点位库</view>
+  </view>
+
+  <!-- 操作按钮 -->
+  <view class="card action-card">
+    <button wx:if="{{canPay}}" class="btn-primary" loading="{{busy}}" disabled="{{busy}}" bindtap="pay">钱包付款 ¥{{order.amount}}</button>
+    <button wx:if="{{canConfirm}}" class="btn-primary" loading="{{busy}}" disabled="{{busy}}" bindtap="confirm">确认收货</button>
+    <button wx:if="{{canCancel}}" class="btn-quiet" disabled="{{busy}}" bindtap="cancel">取消订单</button>
+    <view wx:if="{{order.status === 'completed'}}" class="done-banner">✓ 订单已完成，感谢使用野猪代取</view>
+  </view>
+
+  <button class="refresh-btn" disabled="{{busy}}" bindtap="refresh">刷新进度</button>
+  <button class="link-btn" bindtap="goOrders">查看全部订单</button>
+</view>
+
+<view class="page" wx:if="{{viewState === 'error'}}">
+  <view class="empty-card">
+    <view class="empty-icon">!</view>
+    <view class="empty-text">{{error}}</view>
+    <button class="empty-btn" bindtap="refresh">重新加载</button>
+    <button class="link-btn" bindtap="goOrders">返回订单列表</button>
+  </view>
+</view>
+
+<view class="page" wx:if="{{viewState === 'loading'}}">
+  <view class="empty-card"><view class="empty-text">正在读取真实订单数据…</view></view>
+</view>

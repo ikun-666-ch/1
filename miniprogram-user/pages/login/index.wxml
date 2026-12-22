@@ -1,0 +1,33 @@
+<view class="page">
+  <view class="hero">
+    <view class="logo">取</view>
+    <view class="title">野猪代取</view>
+    <view class="subtitle">智能校园快递代取 · 用户端</view>
+  </view>
+
+  <view class="card">
+    <view class="tabs">
+      <view class="tab {{mode === 'login' ? 'tab-on' : ''}}" data-mode="login" bindtap="switchMode">登录</view>
+      <view class="tab {{mode === 'register' ? 'tab-on' : ''}}" data-mode="register" bindtap="switchMode">注册</view>
+    </view>
+
+    <view class="field">
+      <text class="field-label">账号</text>
+      <input class="field-input" placeholder="请输入用户名" value="{{username}}" data-field="username" bindinput="input" />
+    </view>
+    <view class="field">
+      <text class="field-label">密码</text>
+      <input class="field-input" placeholder="请输入密码" password value="{{password}}" data-field="password" bindinput="input" />
+    </view>
+
+    <view wx:if="{{error}}" class="error">{{error}}</view>
+    <button class="primary" disabled="{{busy}}" bindtap="submit">{{busy ? '处理中…' : (mode === 'login' ? '登录' : '注册并登录')}}</button>
+    <view class="hint">使用课程项目线上服务账号；注册后需在「我的 → 账号设置」完成 14 位学号与手机号验证，才能下单。</view>
+  </view>
+
+  <view wx:if="{{backend}}" class="backend">
+    <view class="backend-title">后端服务状态</view>
+    <view class="backend-row">运行状态：{{backend.status}}　数据模式：{{backend.data_mode}}</view>
+    <view class="backend-row">{{backend.language}} · {{backend.database}}</view>
+  </view>
+</view>

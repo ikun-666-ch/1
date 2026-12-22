@@ -1,0 +1,42 @@
+<view class="page">
+  <view class="page-head">
+    <text class="page-title">我的订单</text>
+    <button class="new-order" bindtap="goPlace">＋ 下单</button>
+  </view>
+
+  <view class="filter-bar">
+    <button wx:for="{{filters}}" wx:key="key" class="filter {{filter === item.key ? 'filter-on' : ''}}" data-filter="{{item.key}}" bindtap="selectFilter">{{item.label}}</button>
+  </view>
+
+  <view wx:if="{{viewState === 'error'}}" class="empty-card">
+    <view class="empty-icon">!</view>
+    <view class="empty-text">{{error}}</view>
+    <button class="empty-btn" bindtap="refresh">重新加载</button>
+  </view>
+
+  <block wx:if="{{viewState === 'ready'}}">
+  <view wx:if="{{!filtered.length}}" class="empty-card">
+    <view class="empty-icon">📭</view>
+    <view class="empty-text">{{filter === 'all' ? '还没有代取订单' : '该分类下暂无订单'}}</view>
+    <button class="empty-btn" bindtap="goPlace">去下单</button>
+  </view>
+
+  <view wx:for="{{filtered}}" wx:key="id" class="order-card" hover-class="card-press" data-id="{{item.id}}" bindtap="openOrder">
+    <view class="order-top">
+      <text class="pill {{item.status === 'delivered' ? 'pill-warm' : item.status === 'cancelled' ? 'pill-neutral' : ''}}">{{item.label}}</text>
+      <text class="amount">¥{{item.amount}}</text>
+    </view>
+    <view class="route">
+      <view class="route-line"><text class="pin pin-from">取</text><text class="route-name">{{item.pickup_name}}</text></view>
+      <view class="route-line"><text class="pin pin-to">送</text><text class="route-name">{{item.delivery_name}}</text></view>
+    </view>
+    <view wx:if="{{item.pickup_code}}" class="code-line">取件码 {{item.pickup_code}}</view>
+    <view class="order-foot">
+      <text class="order-id">{{item.placedAt}}</text>
+      <text class="order-action">{{item.action}} ›</text>
+    </view>
+  </view>
+  </block>
+
+  <view wx:if="{{viewState === 'loading'}}" class="empty-card"><view class="empty-text">正在读取真实订单…</view></view>
+</view>
